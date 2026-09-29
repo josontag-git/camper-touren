@@ -2,6 +2,11 @@
 
 Private Camper-Urlaubsplanung (Orte, Tage, Routen, Google Sheets als Datenbank).
 
+> Arbeitest du mit Claude Code an diesem Projekt (auch auf einem anderen
+> Account/Gerät)? Sieh dir zusätzlich [`CLAUDE.md`](CLAUDE.md) an – dort
+> stehen eingespielte Konventionen, Fallstricke und offene Punkte, die hier
+> im README nicht wiederholt werden.
+
 ## UX-Nacharbeit (nach Milestone 6)
 
 Nach einer UX-Durchsicht behoben:
