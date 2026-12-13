@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// Sicherheitsregeln für "Let's Camp".
+//
+// - Admin (Liste in isAdmin(), gleich wie ADMIN_EMAILS in
+//   js/firebase-config.js) darf alles und verwaltet die Nutzer.
+// - Jede:r mit Google-Konto kann sich anmelden und eine Zugangsanfrage
+//   stellen (members/{email} mit status "pending").
+// - Lesen/Schreiben der Urlaubsdaten nur für den Admin und für Nutzer, deren
+//   members-Eintrag status "approved" hat (vom Admin freigegeben oder direkt
+//   angelegt).
+//
+// Einspielen: Firebase-Konsole → Firestore Database → Regeln → Inhalt
+// dieser Datei einfügen → Veröffentlichen.
+// (Alternativ mit der Firebase-CLI: firebase deploy --only firestore:rules)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isAdmin() {
+      return signedIn() && myEmail() in [
+        "josontag@gmail.com"
+      ];
+    }
+
+    function memberPath() {
+      return /databases/$(database)/documents/members/$(myEmail());
+    }
+
+    function isMember() {
+      return isAdmin()
+        || (signedIn()
+            && exists(memberPath())
+            && get(memberPath()).data.status == "approved");
+    }
+
+    // Nutzerverwaltung: Dokument-ID = E-Mail-Adresse (kleingeschrieben).
+    match /members/{memberEmail} {
+      allow read: if isAdmin() || (signedIn() && memberEmail == myEmail());
+      // Eigene Zugangsanfrage: nur für die eigene Adresse, nur "pending".
+      allow create: if isAdmin()
+        || (signedIn()
+            && memberEmail == myEmail()
+            && request.resource.data.email == myEmail()
+            && request.resource.data.status == "pending"
+            && request.resource.data.keys().hasOnly(["email", "name", "status", "requestedAt"]));
+      allow update, delete: if isAdmin();
+    }
+
+    // Urlaubsdaten.
+    match /{collection}/{docId} {
+      allow read, write: if isMember()
+        && collection in ["trips", "places", "categories", "sections"];
+    }
+  }
+}

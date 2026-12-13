@@ -1,8 +1,10 @@
 # Let's Camp – Projektkontext für Claude Code
 
 Camper-Van-Urlaubsplaner (PWA). Kein Build-Tool, reines HTML/CSS/JS.
-Gehostet auf GitHub Pages, Backend = Google Apps Script Web App gebunden
-an ein Google Sheet (keine eigene Datenbank, kein Server).
+Gehostet auf GitHub Pages. Daten seit Milestone 24 in **Firebase Firestore**
+(Anmeldung per Firebase Auth mit Google-Login, Regeln mit E-Mail-Allowlist in `firestore.rules`).
+Google Apps Script + Sheet laufen nur noch als park4night-Proxy und als
+Quelle für die einmalige Datenübernahme (`js/migrate-sheet.js`).
 
 - Repo: https://github.com/josontag-git/camper-touren (public)
 - Live: https://josontag-git.github.io/camper-touren/
@@ -39,7 +41,25 @@ Fallstricke, die sich über viele Sessions angesammelt haben.
   transparent benennen und stattdessen mit `curl`/Node-Skripten
   verifizieren (siehe nächster Abschnitt).
 
-## Backend: Google Apps Script + Sheet
+## Backend: Firebase (seit Milestone 24)
+
+- `js/api.js` ist die einzige Stelle, die Firestore anspricht; die Exporte
+  haben dieselben Namen wie zur Apps-Script-Zeit. Firebase-Konfiguration in
+  `js/firebase-config.js` (keine Secrets), SDK-Version in allen
+  `gstatic.com/firebasejs/<version>/`-Imports gleich halten.
+- Zugriff: Admin-Adresse fest in `firestore.rules` (isAdmin) UND in
+  `ADMIN_EMAILS` (`js/firebase-config.js`) – beide gleich halten. Alle
+  anderen Nutzer über die Collection `members` (pending/approved), verwaltet
+  in der App unter Einstellungen → "Nutzer & Freigaben" (`js/members.js`).
+  Regeln ändern = in der Firebase-Konsole neu veröffentlichen, nicht nur
+  committen.
+- Tests ohne echtes Firebase: `node --import ./tests/register.mjs
+  tests/api.test.mjs`, `node tests/migrate-ops.test.mjs`,
+  `node tests/members-logic.test.mjs`.
+- Die Locking-Hinweise unten gelten nur noch historisch (Sheet). Firestore
+  schreibt jedes Dokument atomar.
+
+## Backend (alt): Google Apps Script + Sheet
 
 - `apps-script/Code.gs` ist die Quelle der Wahrheit für den Server-Code,
   wird aber **nicht automatisch deployed** – nach jeder Änderung muss die

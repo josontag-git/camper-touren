@@ -5,8 +5,8 @@
 const STORAGE_DISMISSED = "campingAppChangelogDismissed";
 
 export const LATEST_CHANGE = {
-  id: "2026-07-18-milestone-7",
-  text: "Neu: Header-Hintergrund wählbar, Inspire mit Details/Undo/Neustart, Zeitachse in Plan & Route.",
+  id: "2026-12-13-milestone-25",
+  text: "Neu: Komplett überarbeitetes, dunkles Design. Helles Schema weiter unter Admin → Farbschema („Mono“).",
 };
 
 export function isChangelogDismissed() {

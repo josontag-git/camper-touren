@@ -9,6 +9,9 @@ const STORAGE_PARK4NIGHT_TYPES = "campingAppPark4nightTypes";
 // (park4night-Codes "C"/"F", siehe js/park4night.js ADMIN_PLACE_TYPE_OPTIONS).
 const DEFAULT_PARK4NIGHT_TYPES = ["C", "F"];
 
+// Seit der Firebase-Umstellung (Milestone 24) wird die Apps-Script-URL nur
+// noch für den park4night-Proxy und die einmalige Datenübernahme aus dem
+// Sheet (js/migrate-sheet.js) gebraucht – die Daten selbst liegen in Firestore.
 // Vorbelegt mit der Apps-Script-Web-App-URL des Camper-Sheets, damit die App
 // ohne manuelle Einrichtung sofort nutzbar ist. In den Einstellungen änderbar
 // (z. B. bei einem Sheet-Wechsel) – die Änderung überschreibt diesen Default

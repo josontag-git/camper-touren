@@ -1,7 +1,9 @@
 // App-Shell (HTML/CSS/JS/Icons) cachen für Offline-Start und Installierbarkeit.
-// Trip-/Places-Daten selbst werden separat in localStorage gecacht (js/api.js).
+// Trip-/Places-Daten selbst cacht Firestore offline in IndexedDB (js/firebase.js).
+// Das Firebase-SDK (www.gstatic.com, fest versioniert) landet über den
+// normalen Cache-first-Zweig unten im Cache, damit die App offline startet.
 
-const CACHE_VERSION = "app-shell-v41";
+const CACHE_VERSION = "app-shell-v45";
 
 const APP_SHELL = [
   "./",
@@ -9,6 +11,13 @@ const APP_SHELL = [
   "./css/style.css",
   "./js/main.js",
   "./js/api.js",
+  "./js/firebase.js",
+  "./js/firebase-config.js",
+  "./js/auth-gate.js",
+  "./js/members.js",
+  "./js/members-logic.js",
+  "./js/migrate-sheet.js",
+  "./js/migrate-ops.js",
   "./js/state.js",
   "./js/settings.js",
   "./js/theme.js",
@@ -27,6 +36,7 @@ const APP_SHELL = [
   "./js/route.js",
   "./js/inspire.js",
   "./js/pull-to-refresh.js",
+  "./js/layout.js",
   "./js/sw-register.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",

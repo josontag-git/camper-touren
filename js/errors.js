@@ -23,6 +23,14 @@ export function friendlyError(err) {
     return "Die Urlaubsdaten konnten nicht geladen werden. Prüfe deine Internetverbindung.";
   }
 
+  // Firestore/Firebase Auth
+  if (msg.includes("insufficient permissions") || err?.code === "permission-denied") {
+    return "Kein Zugriff auf die Daten – ist dieses Konto in den Firestore-Regeln freigegeben?";
+  }
+  if (err?.code === "unavailable") {
+    return "Die Datenbank ist gerade nicht erreichbar. Prüfe deine Internetverbindung.";
+  }
+
   // Kurze, bereits verständliche Meldungen (kein JSON/Stacktrace) unverändert durchreichen.
   if (!msg.includes("{") && msg.length <= 140) return msg;
 

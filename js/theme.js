@@ -4,7 +4,8 @@
 const STORAGE_COLOR_THEME = "campingAppColorTheme";
 
 export const THEMES = [
-  { id: "mono", label: "Mono (Standard)" },
+  { id: "night", label: "Night (Standard, dunkel)" },
+  { id: "mono", label: "Mono (hell)" },
   { id: "seaview", label: "Seaview" },
   { id: "sunset", label: "Sunset" },
   { id: "beach", label: "Beach" },
@@ -15,7 +16,7 @@ export const THEMES = [
   { id: "crazy", label: "Crazy" },
 ];
 
-const DEFAULT_THEME = "mono";
+const DEFAULT_THEME = "night";
 
 export function getColorTheme() {
   return localStorage.getItem(STORAGE_COLOR_THEME) || DEFAULT_THEME;

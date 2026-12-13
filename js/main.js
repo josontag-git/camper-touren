@@ -3,7 +3,11 @@
 // den jeweils gewählten Urlaub, plus Einstellungen (Apps-Script-URL, Farbschema).
 
 import { registerServiceWorker } from "./sw-register.js";
-import { getTrips, getPlaces, wasLastLoadOffline } from "./api.js";
+import { getTrips, getPlaces, wasLastLoadOffline, isDatabaseEmpty } from "./api.js";
+import { isFirebaseConfigured } from "./firebase.js";
+import { requireLogin, renderAccountInfo } from "./auth-gate.js";
+import { initMembersAdmin, isAdmin } from "./members.js";
+import { maybeOfferSheetImport } from "./migrate-sheet.js";
 import {
   getScriptUrl, setScriptUrl, getGeminiKey, setGeminiKey,
   getPark4nightRequiredAmenities, setPark4nightRequiredAmenities,
@@ -284,10 +288,25 @@ function init() {
     }
   });
 
-  if (!getScriptUrl()) {
-    setStatus("Bitte zuerst die Apps-Script-URL unter Einstellungen eintragen.");
-    switchView("settings-view");
+  startData();
+}
+
+// Firebase: erst anmelden, dann ggf. einmalig die Sheet-Daten übernehmen,
+// dann normal laden.
+async function startData() {
+  if (!isFirebaseConfigured()) {
+    setStatus("Firebase ist noch nicht eingerichtet (js/firebase-config.js, siehe README).");
     return;
+  }
+  try {
+    await requireLogin();
+    renderAccountInfo(document.getElementById("settings-status")?.parentElement);
+    initMembersAdmin();
+    // Einmal-Import aus dem Sheet nur für den Admin anbieten.
+    if (isAdmin()) await maybeOfferSheetImport(setStatus, isDatabaseEmpty);
+  } catch (err) {
+    setStatus(`Übernahme aus dem Google Sheet fehlgeschlagen: ${friendlyError(err)}`);
+    console.error(err);
   }
   loadTrips();
 }

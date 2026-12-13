@@ -1,6 +1,6 @@
 # Let’s Camp – PWA
 
-Private Camper-Urlaubsplanung (Orte, Tage, Routen, Google Sheets als Datenbank).
+Private Camper-Urlaubsplanung (Orte, Tage, Routen, Firebase/Firestore als Datenbank – bis Milestone 23 Google Sheets).
 
 > Arbeitest du mit Claude Code an diesem Projekt (auch auf einem anderen
 > Account/Gerät)? Sieh dir zusätzlich [`CLAUDE.md`](CLAUDE.md) an – dort
@@ -146,6 +146,82 @@ verlässliche Hauptquelle.
   Modal wie bei Inspire (`openPlaceDetailModal`) statt einer eigenen
   Mini-Ansicht im schmalen InfoWindow – es legt sich als vollflächiges
   Overlay über die ganze App, genau wie überall sonst positioniert.
+
+## Stand: Milestone 25 – Layout komplett überarbeitet (mobile-first, dunkel)
+
+**Was:** Neues Erscheinungsbild nach Vorlage (Reise-App-Mockup): dunkle
+Oberfläche als neuer Standard ("Night"), große Serifen-Überschriften,
+Foto-Hero oben mit Begrüßung + Reisezeitraum, das beim Scrollen auf einen
+schmalen Streifen zusammenläuft und kleben bleibt, Pillen statt
+Segmented-Control (wischbar), abgerundete Inspire-Suchleiste mit rundem
+Pfeil-Button, Einstiegs-Headline "Wohin geht’s als Nächstes?", größere
+Bildkarten, Ortsdetails als Bottom-Sheet mit randlosem Foto, schwebende
+Icon-Navigation mit weißem Aktiv-Kreis. Responsive: ab 700 px breiterer
+Hero, Inhalt zentriert, Vorschlagskarten zweispaltig; ab 1100 px Admin-
+Karten zweispaltig.
+
+**Warum:** Die App wird fast nur auf dem iPhone genutzt; das alte Layout
+war funktional, aber eng und wenig "urlaubig". Ziel war ein ruhigeres,
+fotolastigeres Layout ohne Funktionsänderung.
+
+**Wie:** Fast nur `css/style.css` (alle Farben weiter über CSS-Variablen,
+neu `--color-surface-2`, `--color-on-accent`, `--font-serif`; alle
+bisherigen Farbschemata funktionieren weiter, "Mono" ist jetzt das helle
+Schema). `index.html`: Header mit Begrüßungszeile, Abschnittsköpfe pro
+Ansicht, Inspire-Headline. Neues `js/layout.js` (nur UI: Begrüßung +
+Zeitraum im Header, Schatten beim Scrollen) – liest nur den State,
+keine Datenzugriffe, damit die Datenschicht unabhängig davon umgebaut
+werden kann. `js/theme.js`: neues Schema "night" als Default.
+`CACHE_VERSION` → v43.
+
+## Stand: Milestone 24 – Daten in Firebase (Firestore) statt Google Sheet
+
+**Warum:** Das Google Sheet + Apps Script war als Datenbank an seine Grenzen
+gekommen: kein Locking (parallele Schreibvorgänge gingen verloren, siehe
+Milestone 17b/19b/21), jede Server-Änderung musste manuell im
+Apps-Script-Editor neu bereitgestellt werden (Falle "Neue Bereitstellung" vs.
+"Neue Version"), Schreiben lief "blind" (`no-cors`, keine Fehlermeldung),
+und die Web-App-URL im öffentlichen Repo war faktisch ein offener
+Schreibzugang für alle.
+
+**Was:**
+- `js/api.js` spricht jetzt Firestore an. Die exportierten Funktionen sind
+  identisch geblieben (`getTrips`, `createPlace`, …), deshalb mussten
+  `trips.js`, `plan.js`, `route.js`, `inspire.js`, `categories.js` und
+  `sections.js` nicht angefasst werden. Vier Collections `trips`, `places`,
+  `categories`, `sections`, Felder 1:1 wie die alten Sheet-Spalten.
+- `js/firebase.js` + `js/firebase-config.js`: Firebase-SDK 13.5.0 direkt vom
+  Google-CDN (weiterhin kein Build-Tool). Firestore mit persistentem
+  Offline-Cache (IndexedDB) ersetzt den alten localStorage-Datencache;
+  offline gemachte Änderungen werden automatisch nachgeschickt.
+- `js/auth-gate.js`: Google-Login (Firebase Auth), wird vor jeder Nutzung
+  abgefragt. Erst Popup, bei blockiertem Popup Fallback auf Redirect. Ein
+  nicht freigegebenes Google-Konto bekommt direkt in der Anmeldemaske einen
+  Hinweis. Abmelden unter Einstellungen → Allgemein.
+- **Nutzerverwaltung** (`js/members.js`, Collection `members`, Dokument-ID =
+  E-Mail): Admin ist `josontag@gmail.com` (fest in `firestore.rules` und
+  `ADMIN_EMAILS` in `js/firebase-config.js`). Wer sich mit einem anderen
+  Google-Konto anmeldet, kann in der Anmeldemaske "Zugang anfragen" und
+  wartet dann auf Freigabe. Der Admin sieht unter Einstellungen → "Nutzer &
+  Freigaben" offene Anfragen (Freigeben/Ablehnen), alle freigegebenen
+  Nutzer (Entfernen) und kann eine Google-Adresse direkt freigeben, bevor
+  sich die Person zum ersten Mal anmeldet.
+- `firestore.rules`: Urlaubsdaten nur für Admin + Nutzer mit Status
+  "approved"; eine Zugangsanfrage darf jede:r nur für die eigene Adresse
+  und nur als "pending" anlegen.
+- `js/migrate-sheet.js`: Ist Firestore nach dem ersten Anmelden leer, bietet
+  die App einmalig an, alle Daten aus dem bisherigen Sheet zu übernehmen
+  (liest über die Apps-Script-URL, schreibt in Batches, idempotent).
+- Kategorie-IDs sind frei eingegebene Namen und dürfen "/" enthalten –
+  für den Firestore-Dokumentpfad werden IDs deshalb kodiert (`docId()` in
+  `js/migrate-ops.js`), das `id`-Feld im Dokument bleibt unverändert.
+- park4night läuft **weiterhin über den Apps-Script-Proxy** (Firebase kann
+  ohne Cloud Functions/Blaze-Tarif keine fremden Server abfragen). Die
+  Apps-Script-URL in den Einstellungen bleibt dafür bestehen.
+- Hosting bleibt GitHub Pages. `service-worker.js` → `app-shell-v42` (v45 nach Google-Login + Nutzerverwaltung), neue
+  Module in der App-Shell.
+- Tests: `node --import ./tests/register.mjs tests/api.test.mjs` und
+  `node tests/migrate-ops.test.mjs` (Firestore wird dabei gefakt).
 
 ## Stand: Milestone 23 – Mehrtägige Orte erscheinen an jedem Tag ihrer Spanne
 
@@ -691,7 +767,38 @@ Falls sich das im Verlauf als zu unübersichtlich erweist (z. B. ab Milestone 5,
 Drag&Drop-UI), können wir jederzeit auf ein leichtes Framework wechseln – dann
 aber mit Kenntnis, dass dafür ein Build-Schritt vor dem Deploy nötig wird.
 
+## Firebase einrichten (einmalig, seit Milestone 24)
+
+1. Auf [console.firebase.google.com](https://console.firebase.google.com)
+   ein Projekt anlegen (Google Analytics wird nicht gebraucht).
+2. **Authentication** → Anmeldemethode → **Google** aktivieren
+   (Support-E-Mail auswählen, Speichern).
+3. **Authentication → Einstellungen → Autorisierte Domains:**
+   `josontag-git.github.io` hinzufügen (`localhost` ist schon drin).
+4. **Firestore Database** → Datenbank erstellen → Produktionsmodus,
+   Standort `europe-west3` (Frankfurt).
+5. **Firestore → Regeln:** kompletten Inhalt von `firestore.rules` einfügen,
+   *Veröffentlichen*. (Admin-Adresse steht schon drin; weitere Nutzer werden
+   in der App unter Einstellungen → "Nutzer & Freigaben" freigegeben.)
+6. **Projekteinstellungen (Zahnrad) → Allgemein → Meine Apps → Web-App
+   hinzufügen** (Symbol `</>`, Firebase Hosting nicht nötig). Die angezeigte
+   `firebaseConfig` in `js/firebase-config.js` übernehmen. Diese Werte sind
+   keine Secrets und dürfen ins öffentliche Repo.
+7. App öffnen, als Admin mit Google anmelden, die Frage "Daten aus dem Google Sheet
+   übernehmen?" mit OK bestätigen. Das Sheet kann danach als Backup bestehen
+   bleiben; die App schreibt nicht mehr hinein.
+
+**Hinweis iPhone-Home-Screen-App:** Google-Login per Popup/Redirect kann in
+der installierten PWA auf GitHub Pages hängen bleiben, weil Safari den
+Login-Zwischenschritt auf `<projekt>.firebaseapp.com` als Fremd-Domain
+behandelt. Falls das passiert: App über Firebase Hosting ausliefern
+(`firebase deploy --only hosting`, `firebase.json` ist vorbereitet) – dann
+liegen App und Login auf derselben Domain und es funktioniert zuverlässig.
+
 ## Google Sheet einrichten (einmalig)
+
+> Seit Milestone 24 nur noch für den park4night-Proxy und die einmalige
+> Datenübernahme nötig – die Daten selbst liegen in Firestore.
 
 1. Neues Google Sheet anlegen (oder das bestehende Camper-Sheet verwenden).
 2. Menü **Erweiterungen → Apps Script** öffnen.

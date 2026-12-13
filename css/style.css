@@ -1,17 +1,32 @@
+/* ==========================================================================
+   Let's Camp – Layout (Milestone 24: mobile-first Redesign)
+   Dunkle Oberfläche, große Serifen-Überschriften, Foto-Hero, Bildkarten,
+   Pillen-Filter, abgerundete Suchleiste, schwebende Icon-Navigation.
+   Alle Farben laufen über CSS-Variablen, damit die Farbschemata unten
+   (Admin → Farbschema) weiter funktionieren. Standard = "night".
+   ========================================================================== */
+
 :root {
-  --color-bg: #f3f1ec;
-  --color-surface: #ffffff;
-  --color-primary: #141414;
-  --color-accent: #141414;
-  --color-text: #17181a;
-  --color-muted: #82807a;
-  --color-border: #ece9e2;
-  --radius: 14px;
-  --radius-lg: 24px;
+  --color-bg: #121212;
+  --color-surface: #1e1e1e;
+  --color-surface-2: #2a2a2a;
+  --color-primary: #262626;
+  --color-accent: #f4f1ea;
+  --color-on-accent: #141414;
+  --color-text: #f4f1ea;
+  --color-muted: #9b9892;
+  --color-border: #2f2f2f;
+  --radius: 16px;
+  --radius-lg: 28px;
   --radius-pill: 999px;
-  --shadow-card: 0 4px 18px rgba(20, 20, 20, 0.07);
-  --shadow-nav: 0 10px 30px rgba(20, 20, 20, 0.28);
-  color-scheme: light;
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.28);
+  --shadow-nav: 0 14px 40px rgba(0, 0, 0, 0.45);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --content-max: 760px;
+  --hero-height: 230px;
+  --hero-stuck: 104px;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -19,13 +34,18 @@
 html, body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+
+button, input, select, textarea { font-family: inherit; }
+
+a { color: inherit; }
 
 #app {
   display: flex;
@@ -33,59 +53,91 @@ html, body {
   min-height: 100dvh;
 }
 
+/* --- Hero-Header ---------------------------------------------------------
+   Großes Foto oben, das beim Scrollen bis auf einen schmalen Streifen
+   (--hero-stuck) mitwandert und dann kleben bleibt: negativer top-Wert am
+   sticky-Container statt JS-Höhenänderung (kein Ruckeln/Layout-Springen). */
+
 .app-sticky {
   position: sticky;
-  top: 0;
+  top: calc(var(--hero-stuck) - var(--hero-height));
   z-index: 10;
 }
 
 .app-header {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: env(safe-area-inset-top, 0) 20px 18px;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 22px);
-  min-height: 84px;
+  height: calc(env(safe-area-inset-top, 0px) + var(--hero-height));
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px 18px;
   background: var(--color-bg);
   background-size: cover;
-  background-position: center;
+  background-position: center 40%;
   color: var(--color-text);
-  position: relative;
-  transition: background-image 0.2s ease-out;
+  transition: box-shadow 0.2s ease-out;
+}
+
+.app-sticky.is-scrolled .app-header {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
 .app-header--photo {
   color: #fff;
-  background-blend-mode: darken;
-  background-color: rgba(10, 10, 12, 0.45);
 }
 
+/* Verlauf: oben leicht abgedunkelt (Statusleiste lesbar), unten weich in
+   die Hintergrundfarbe auslaufend -- wie die Vollbild-Fotos im Vorbild. */
 .app-header--photo::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.55) 100%);
   z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 35%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 78%, rgba(0, 0, 0, 0.7) 100%);
 }
 
-.app-header h1 {
-  font-size: 1.5rem;
-  margin: 0;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-shadow: none;
+.app-header-text {
   flex: 1;
   min-width: 0;
+}
+
+.app-header-eyebrow {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-header-eyebrow:empty { display: none; }
+
+.app-header h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.app-header--photo h1,
+.app-header--photo .app-header-eyebrow {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+}
+
 .header-trip-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -104,48 +156,25 @@ html, body {
   cursor: pointer;
 }
 
-.app-header--photo h1 {
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-
 /* Header-Hintergrundmotive (feste Auswahl lizenzfreier Fotos,
-   css/js/header-theme.js, Bilddateien unter headers/<id>.jpg).
+   js/header-theme.js, Bilddateien unter headers/<id>.jpg).
    background-color je Motiv ist der gemittelte Bildton als Lade-/
    Fallback-Farbe (falls das Foto noch nicht geladen ist). */
 
-.app-header[data-header-theme="beach"] {
-  background-image: url("../headers/beach.jpg");
-  background-color: #9cbbc9;
-}
+.app-header[data-header-theme="beach"] { background-image: url("../headers/beach.jpg"); background-color: #9cbbc9; }
+.app-header[data-header-theme="desert"] { background-image: url("../headers/desert.jpg"); background-color: #ab7e57; }
+.app-header[data-header-theme="lake"] { background-image: url("../headers/lake.jpg"); background-color: #628294; }
+.app-header[data-header-theme="mountains"] { background-image: url("../headers/mountains.jpg"); background-color: #7ea9d0; }
+.app-header[data-header-theme="skyline"] { background-image: url("../headers/skyline.jpg"); background-color: #867eb1; }
+.app-header[data-header-theme="sunset"] { background-image: url("../headers/sunset.jpg"); background-color: #905a36; }
+.app-header[data-header-theme="underwater"] { background-image: url("../headers/underwater.jpg"); background-color: #4c4d4b; }
 
-.app-header[data-header-theme="desert"] {
-  background-image: url("../headers/desert.jpg");
-  background-color: #ab7e57;
+/* Ohne Foto: kompakter Kopf, kein riesiger leerer Block. */
+.app-header[data-header-theme="none"] {
+  --hero-height: 120px;
 }
-
-.app-header[data-header-theme="lake"] {
-  background-image: url("../headers/lake.jpg");
-  background-color: #628294;
-}
-
-.app-header[data-header-theme="mountains"] {
-  background-image: url("../headers/mountains.jpg");
-  background-color: #7ea9d0;
-}
-
-.app-header[data-header-theme="skyline"] {
-  background-image: url("../headers/skyline.jpg");
-  background-color: #867eb1;
-}
-
-.app-header[data-header-theme="sunset"] {
-  background-image: url("../headers/sunset.jpg");
-  background-color: #905a36;
-}
-
-.app-header[data-header-theme="underwater"] {
-  background-image: url("../headers/underwater.jpg");
-  background-color: #4c4d4b;
+.app-sticky:has(.app-header[data-header-theme="none"]) {
+  top: calc(var(--hero-stuck) - 120px);
 }
 
 /* Changelog-Banner (klebt direkt unter dem Header, siehe .app-sticky) */
@@ -174,10 +203,15 @@ html, body {
   padding: 6px;
 }
 
+/* --- Inhaltsbereich ------------------------------------------------------ */
+
 #view-root {
   flex: 1;
-  padding: 16px 20px;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 18px 20px;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 .pull-refresh-indicator {
@@ -189,8 +223,33 @@ html, body {
   font-size: 0.8rem;
   color: var(--color-muted);
   transition: height 0.15s ease-out;
-  margin: -16px -20px 0;
+  margin: -18px -20px 0;
 }
+
+/* Abschnittskopf je Ansicht: große Serifen-Überschrift + Aktion rechts
+   (wie "Countries · See all" im Vorbild). */
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+
+.view-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.85rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.view-head .btn {
+  flex-shrink: 0;
+}
+
+/* --- Buttons ------------------------------------------------------------- */
 
 .btn {
   display: inline-flex;
@@ -199,11 +258,15 @@ html, body {
   gap: 6px;
   border: none;
   border-radius: var(--radius-pill);
-  padding: 12px 20px;
-  font-size: 0.9rem;
+  padding: 13px 22px;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.1s ease-out, opacity 0.15s;
 }
+
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.55; cursor: default; }
 
 .btn svg {
   width: 16px;
@@ -213,14 +276,35 @@ html, body {
 
 .btn-primary {
   background: var(--color-accent);
-  color: #fff;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  color: var(--color-on-accent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.btn-ghost {
+  background: none;
+  color: inherit;
+  padding: 6px 10px;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.btn-ghost-dark {
+  background: none;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.btn-subtle {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .banner {
-  background: #fdf1d6;
-  color: #6b4f00;
-  padding: 12px 14px;
+  background: #3a2f12;
+  color: #f6dc97;
+  padding: 12px 16px;
   border-radius: var(--radius);
   margin-bottom: 16px;
   font-size: 0.9rem;
@@ -236,45 +320,61 @@ html, body {
 
 .muted { color: var(--color-muted); font-size: 0.85rem; }
 
-/* Schwebende Pill-Navigation unten */
+/* --- Schwebende Icon-Navigation unten ------------------------------------ */
 
 .bottom-nav {
   position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 40px), 360px);
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   display: flex;
-  background: var(--color-primary);
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--color-primary) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-nav);
-  padding: 6px;
+  padding: 7px;
   z-index: 10;
 }
 
 .nav-item {
-  flex: 1;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
   border: none;
   background: none;
-  padding: 10px 4px;
-  color: rgba(255, 255, 255, 0.55);
-  border-radius: var(--radius-pill);
+  padding: 0;
+  color: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
   cursor: pointer;
+  transition: background 0.2s, color 0.2s;
 }
 
 .nav-item svg {
-  width: 19px;
-  height: 19px;
+  width: 23px;
+  height: 23px;
 }
 
+/* Beschriftung bleibt für Screenreader erhalten, ist aber -- wie im
+   Vorbild -- optisch ausgeblendet (reine Icon-Leiste). */
 .nav-item span {
-  font-size: 0.65rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.nav-item.is-active {
+  background: #fff;
+  color: #141414;
 }
 
 .app-version {
@@ -284,25 +384,14 @@ html, body {
   bottom: calc(2px + env(safe-area-inset-bottom, 0px));
   margin: 0;
   text-align: center;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   color: var(--color-muted);
-  opacity: 0.7;
+  opacity: 0.6;
   pointer-events: none;
   z-index: 5;
 }
 
-.nav-item.is-active {
-  background: #fff;
-  color: var(--color-primary);
-}
-
-.btn-ghost {
-  background: none;
-  color: inherit;
-  padding: 6px 10px;
-  font-weight: 500;
-  text-decoration: underline;
-}
+/* --- Listen & Karten ----------------------------------------------------- */
 
 .trips-toolbar {
   display: flex;
@@ -311,30 +400,36 @@ html, body {
 }
 
 .interested-places {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .interested-places-heading {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  margin: 0 0 8px;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  margin: 0 0 12px;
 }
 
 .interested-places-heading svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
-.interested-places .trip-item {
-  gap: 10px;
-}
+.interested-places .trip-item { gap: 10px; flex-wrap: wrap; }
+.interested-places .btn { flex-shrink: 0; }
 
-.interested-places .btn {
-  flex-shrink: 0;
+/* "Zu Plan verschieben" rutscht in eine eigene Zeile, damit Titel und
+   Adresse auf dem Handy nicht auf wenige Zeichen zusammengequetscht werden. */
+.interested-places .trip-item > .btn-ghost-dark {
+  order: 10;
+  flex: 1 1 100%;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  padding: 11px 16px;
 }
 
 .trips-list {
@@ -349,11 +444,11 @@ html, body {
 .trip-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: 16px 18px;
+  padding: 12px 14px 12px 16px;
 }
 
 .trip-info {
@@ -361,76 +456,78 @@ html, body {
   min-width: 0;
 }
 
-.trip-info-clickable {
-  cursor: pointer;
-}
+.trip-info-clickable { cursor: pointer; }
 
 .place-thumb {
-  width: 56px;
-  height: 56px;
+  width: 68px;
+  height: 68px;
   flex-shrink: 0;
   object-fit: cover;
-  border-radius: var(--radius);
+  border-radius: 18px;
 }
 
 .trip-title {
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.25;
 }
 
 .trip-meta {
   font-size: 0.8rem;
   color: var(--color-muted);
-  margin-top: 3px;
+  margin-top: 4px;
+  line-height: 1.4;
 }
 
 .trip-icon-btn {
   border: none;
-  background: var(--color-bg);
+  background: var(--color-surface-2);
   color: var(--color-text);
-  font-size: 1rem;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
+  font-size: 0.95rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   cursor: pointer;
   line-height: 1;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .trip-item-editing {
   flex-direction: column;
   align-items: stretch;
+  padding: 18px;
 }
 
 .trip-edit-fields {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
-.place-search-container:empty {
-  display: none;
-}
-
-.place-search-container {
-  margin-bottom: -2px;
-}
+.place-search-container:empty { display: none; }
+.place-search-container { margin-bottom: -2px; }
 
 .place-autocomplete-widget {
   width: 100%;
-  --gmpx-color-surface: var(--color-bg);
+  --gmpx-color-surface: var(--color-surface-2);
   --gmpx-color-on-surface: var(--color-text);
   --gmpx-color-on-surface-variant: var(--color-muted);
   --gmpx-font-family-base: inherit;
 }
 
 .trip-edit-fields input,
-.trip-edit-fields select {
-  border: 1px solid var(--color-border);
+.trip-edit-fields select,
+.trip-edit-fields textarea {
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  background: var(--color-bg);
+  padding: 12px 14px;
+  font-size: 16px; /* >= 16px verhindert Auto-Zoom in iOS Safari */
+  background: var(--color-surface-2);
   color: var(--color-text);
   width: 100%;
 }
@@ -442,10 +539,9 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 0 12px;
-  background: var(--color-bg);
+  padding: 0 14px;
+  background: var(--color-surface-2);
 }
 
 .date-field span {
@@ -458,30 +554,19 @@ html, body {
   flex: 1;
   min-width: 0;
   border: none;
-  padding: 10px 0;
+  padding: 12px 0;
   background: none;
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 16px;
 }
 
 .trip-edit-actions {
   display: flex;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-.btn-ghost-dark {
-  background: none;
-  color: var(--color-muted);
-  font-weight: 600;
-}
-
-.btn-subtle {
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
-  color: var(--color-accent);
-  font-weight: 600;
-  box-shadow: none;
-}
+/* --- Admin --------------------------------------------------------------- */
 
 .settings-view {
   background: var(--color-surface);
@@ -491,13 +576,14 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .settings-view h2 {
-  font-size: 1.05rem;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
   margin: 0;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .settings-view-toggle {
@@ -523,9 +609,7 @@ html, body {
   transition: transform 0.15s ease-out;
 }
 
-.settings-view.is-collapsed .settings-view-chevron {
-  transform: rotate(-90deg);
-}
+.settings-view.is-collapsed .settings-view-chevron { transform: rotate(-90deg); }
 
 .settings-view-body {
   display: flex;
@@ -533,14 +617,12 @@ html, body {
   gap: 6px;
 }
 
-.settings-view.is-collapsed .settings-view-body {
-  display: none;
-}
+.settings-view.is-collapsed .settings-view-body { display: none; }
 
 .settings-view-body .admin-checkbox-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 0.9rem;
   font-weight: 500;
   margin-top: 0;
@@ -558,16 +640,17 @@ html, body {
 .settings-view label {
   font-size: 0.85rem;
   font-weight: 600;
-  margin-top: 6px;
+  margin-top: 8px;
+  color: var(--color-muted);
 }
 
 .settings-view input,
 .settings-view select {
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  background: var(--color-bg);
+  padding: 12px 14px;
+  font-size: 16px;
+  background: var(--color-surface-2);
   color: var(--color-text);
   margin-bottom: 4px;
 }
@@ -577,26 +660,46 @@ html, body {
   margin-top: 8px;
 }
 
-/* Trip-Aktionen im Header (Bearbeiten/Auswählen/Neuer Urlaub) */
+/* Trip-Aktionen im Header (Bearbeiten/Auswählen/Neuer Urlaub): runde
+   Glas-Buttons wie Zurück/Glocke im Vorbild. */
 
 .header-trip-actions .trip-icon-btn {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  width: 42px;
+  height: 42px;
+}
+
+.app-header:not(.app-header--photo) .trip-icon-btn {
+  background: var(--color-surface-2);
+  border-color: transparent;
 }
 
 .header-trip-actions .trip-icon-btn:disabled {
   opacity: 0.3;
   cursor: default;
-  box-shadow: none;
 }
 
-/* Plan */
+/* --- Plan ---------------------------------------------------------------- */
 
 .place-item {
-  border-left: 5px solid var(--category-color, var(--color-border));
+  position: relative;
+  overflow: hidden;
+}
+
+/* Kategorie-Farbe als schmaler Streifen links (statt dickem Rand). */
+.place-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--category-color, var(--color-border));
 }
 
 /* Datum-Ansicht: schlanke Zeile für einen Ort an einem Folgetag seines
@@ -610,11 +713,11 @@ html, body {
   background: transparent;
   opacity: 0.6;
   border-left: 2px dashed var(--category-color, var(--color-border));
+  border-radius: 0;
 }
 
 .place-item-continuation .trip-title {
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.9rem;
 }
 
 .place-item-continuation .trip-meta {
@@ -623,7 +726,6 @@ html, body {
 
 .place-item.dragging {
   opacity: 0.6;
-  position: relative;
   z-index: 5;
 }
 
@@ -646,53 +748,45 @@ html, body {
 
 .place-group-heading {
   list-style: none;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-muted);
-  margin: 18px 0 -2px;
-  padding-left: 6px;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--color-text);
+  margin: 22px 0 0;
+  padding-left: 4px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  gap: 8px;
 }
 
 /* Route, Abschnitt-Ansicht: "Abschnitt in Google Maps"-Link rechts in der
-   Überschriftenzeile -- kompakter als ein .btn, damit die ohnehin schon
-   dichte Überschriftenzeile nicht überladen wirkt. */
+   Überschriftenzeile -- wie "See all" im Vorbild. */
 .place-group-heading-link {
   margin-left: auto;
-  color: var(--color-accent);
+  color: var(--color-muted);
   text-decoration: none;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: normal;
-  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
-.place-group-heading-link:hover {
-  text-decoration: underline;
-}
+.place-group-heading-link:hover { color: var(--color-text); }
 
 .place-group-heading::before {
   content: "";
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--category-color);
+  background: var(--category-color, var(--color-muted));
   flex-shrink: 0;
 }
 
-.place-group-heading:first-child {
-  margin-top: 0;
-}
+.place-group-heading:first-child { margin-top: 0; }
 
 /* Abschnitts-Überschriften sind beim Drag&Drop (Plan, Abschnitt-Ansicht)
    selbst ein gültiges Drop-Ziel -- sonst ließe sich ein Ort nie in einen
-   noch leeren Abschnitt ziehen (dort gibt es keine Ort-Zeile zum Drüber-
-   ziehen). Gleiche Optik wie .place-item.drop-target. */
+   noch leeren Abschnitt ziehen. Gleiche Optik wie .place-item.drop-target. */
 .place-group-heading.drop-target {
   outline: 2px dashed var(--color-accent);
   outline-offset: -2px;
@@ -700,14 +794,9 @@ html, body {
 }
 
 /* Vertikale Zeitachse (Plan-Datumsansicht + Route), nur wenn der Urlaub
-   einen festen Zeitraum hat – siehe trips-list--timeline in plan.js/route.js.
-   Die Linie sitzt im Koordinatensystem der Liste selbst (kein Padding auf
-   .trips-list--timeline), Überschrift/Zeilen rücken stattdessen per eigenem
-   padding-left/margin-left ein – vermeidet verschachtelte Offset-Rechnerei. */
+   einen festen Zeitraum hat – siehe trips-list--timeline in plan.js/route.js. */
 
-.trips-list--timeline {
-  position: relative;
-}
+.trips-list--timeline { position: relative; }
 
 .trips-list--timeline::before {
   content: "";
@@ -721,7 +810,7 @@ html, body {
 
 .trips-list--timeline .place-group-heading {
   position: relative;
-  padding-left: 26px;
+  padding-left: 30px;
 }
 
 .trips-list--timeline .place-group-heading::before {
@@ -733,19 +822,14 @@ html, body {
   height: 12px;
   border-radius: 50%;
   border: 2px solid var(--color-bg);
-  box-shadow: 0 0 0 2px var(--category-color, var(--color-border));
+  box-shadow: 0 0 0 2px var(--category-color, var(--color-muted));
   background: var(--color-bg);
 }
 
-.trips-list--timeline .trip-item {
-  margin-left: 26px;
-}
+.trips-list--timeline .trip-item { margin-left: 30px; }
 
-/* "Heute"-Fortschrittsmarker: gefüllter Punkt statt der hohlen
-   Kategorie-Ringe, damit er sich klar von den echten Etappen abhebt. */
-.place-group-heading--today {
-  color: var(--color-accent);
-}
+/* "Heute"-Fortschrittsmarker: gefüllter Punkt statt der hohlen Ringe. */
+.place-group-heading--today { color: var(--color-accent); }
 
 .trips-list--timeline .place-group-heading--today::before {
   border-color: var(--color-accent);
@@ -753,78 +837,105 @@ html, body {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
-/* Ansichtswechsel (Plan) — Pill-Segmented-Control */
+/* --- Pillen: Ansichtswechsel + Kategorie-Filter --------------------------
+   Horizontal wischbare Pillenreihe wie "Best by Season / Weekend Getaways"
+   im Vorbild; aktive Pille hell gefüllt. */
 
-.view-mode-switch {
+.view-mode-switch,
+.category-filters {
   display: flex;
-  gap: 4px;
-  background: var(--color-surface);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-card);
-  padding: 5px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin: 0 -20px 14px;
+  padding: 2px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
+.view-mode-switch::-webkit-scrollbar,
+.category-filters::-webkit-scrollbar { display: none; }
+
 .view-mode-btn {
-  flex: 1;
+  flex: 0 0 auto;
   border: none;
-  background: none;
+  background: var(--color-surface-2);
   border-radius: var(--radius-pill);
-  padding: 10px 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-muted);
+  padding: 11px 18px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--color-text);
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
 }
 
 .view-mode-btn.is-active {
   background: var(--color-accent);
-  color: #fff;
-}
-
-/* Kategorie-Filter-Chips (Plan + Route) */
-
-.category-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  color: var(--color-on-accent);
 }
 
 .category-chip {
-  border: 1.5px solid var(--chip-color);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  padding: 7px 14px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  background: var(--color-surface);
-  color: var(--chip-color);
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--color-muted);
   cursor: pointer;
-  opacity: 0.55;
+  white-space: nowrap;
+}
+
+.category-chip::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--color-muted));
+  opacity: 0.6;
 }
 
 .category-chip.is-active {
-  background: var(--chip-color);
-  color: #fff;
-  opacity: 1;
+  background: color-mix(in srgb, var(--chip-color, var(--color-accent)) 22%, var(--color-surface-2));
+  border-color: color-mix(in srgb, var(--chip-color, var(--color-accent)) 55%, transparent);
+  color: var(--color-text);
 }
 
-/* Route */
+.category-chip.is-active::before { opacity: 1; }
+
+/* Kategorie-Auswahl im Formular ("Ort hinzufügen"): darf umbrechen. */
+.inspire-add-panel .category-filters,
+.trip-item-editing .category-filters {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+/* --- Route --------------------------------------------------------------- */
 
 .route-map {
   width: 100%;
-  height: 340px;
+  height: 46vh;
+  min-height: 280px;
+  max-height: 480px;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   margin-bottom: 14px;
+  overflow: hidden;
 }
 
-/* InfoWindow-Inhalt beim Klick auf einen Suchergebnis-Marker (Plan) */
+/* InfoWindow-Inhalt (Google Maps rendert es immer hell) */
 
 .map-info-window {
   min-width: 160px;
   max-width: 200px;
   font-family: inherit;
+  color: #17181a;
 }
 
 .map-info-photo {
@@ -832,19 +943,20 @@ html, body {
   width: 100%;
   height: 90px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 10px;
   margin-bottom: 6px;
 }
 
 .map-info-title {
-  font-weight: 700;
-  font-size: 0.88rem;
-  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #17181a;
 }
 
 .map-info-rating {
   font-size: 0.8rem;
-  color: var(--color-muted);
+  color: #6d6b66;
   margin-top: 2px;
 }
 
@@ -855,9 +967,13 @@ html, body {
   padding: 8px 10px;
 }
 
+.map-info-window .btn-primary { background: #141414; color: #fff; box-shadow: none; }
+.map-info-window .btn-subtle { background: #efede8; color: #141414; }
+.map-info-window .btn-ghost-dark { color: #6d6b66; }
+
 #open-full-route-btn {
   width: 100%;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .route-category-dot {
@@ -868,46 +984,95 @@ html, body {
   flex-shrink: 0;
 }
 
-/* Inspire */
+/* --- Inspire ------------------------------------------------------------- */
 
+/* Abgerundete Suchleiste mit rundem Button rechts (wie "Find your next
+   adventure" im Vorbild). Der Button behält seinen Text für inspire.js
+   ("Senden"/"…") und Screenreader, zeigt optisch aber ein Pfeil-Icon. */
 .inspire-search {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin-bottom: 16px;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-pill);
+  padding: 6px 6px 6px 20px;
 }
 
 .inspire-search input {
   flex: 1;
   min-width: 0;
   border: none;
-  border-radius: var(--radius-pill);
-  padding: 12px 18px;
-  font-size: 0.9rem;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  outline: none;
+  padding: 10px 0;
+  font-size: 16px;
+  background: transparent;
   color: var(--color-text);
 }
+
+.inspire-search input::placeholder { color: var(--color-muted); }
 
 .inspire-search select {
   border: none;
   border-radius: var(--radius-pill);
-  padding: 10px 14px;
+  padding: 10px 12px;
   font-size: 0.85rem;
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
   color: var(--color-text);
   max-width: 40%;
 }
 
+#inspire-search-btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 0;
+  color: transparent;
+  position: relative;
+  box-shadow: none;
+}
+
+#inspire-search-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 20px;
+  height: 20px;
+  background: var(--color-on-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#inspire-search-btn:disabled::after {
+  animation: inspire-pulse 1s infinite ease-in-out;
+}
+
+@keyframes inspire-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
 /* Plan-Ortssuche (Google + park4night): Eingabefeld auf voller Breite,
-   Umkreis/Button darunter statt in einer engen Zeile. */
+   Umkreis/Button darunter statt in einer engen Zeile -- hier keine
+   Pillenleiste, sondern normale Felder. */
 .inspire-search-wrap {
   flex-wrap: wrap;
+  background: none;
+  padding: 0;
+  border-radius: 0;
 }
 
 .inspire-search-wrap input[type="text"] {
   flex: 1 1 100%;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-pill);
+  padding: 13px 20px;
 }
+
+.inspire-search-wrap select { background: var(--color-surface-2); }
 
 .inspire-chat {
   display: flex;
@@ -917,19 +1082,36 @@ html, body {
   min-height: 120px;
 }
 
+/* Einstiegs-Headline (wie "Travel Without Limits" im Vorbild) -- nur
+   solange noch keine Unterhaltung läuft. */
+.inspire-hero {
+  margin: 8px 0 22px;
+}
+
+.inspire-hero-title {
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 12vw, 3.8rem);
+  line-height: 1.02;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+#inspire-view:has(.chat-bubble) .inspire-hero { display: none; }
+
 .chat-bubble {
   max-width: 85%;
   padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  font-size: 0.9rem;
-  line-height: 1.45;
+  border-radius: 22px;
+  font-size: 0.93rem;
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 
 .chat-bubble-user {
   align-self: flex-end;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border-bottom-right-radius: 6px;
 }
 
@@ -970,9 +1152,10 @@ html, body {
 }
 
 .inspire-suggestions-headline {
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin: 4px 0 -4px;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 1.35rem;
+  margin: 10px 0 0;
 }
 
 .inspire-reset-btn {
@@ -985,29 +1168,31 @@ html, body {
 .inspire-results {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
-#place-add-container:not(:empty) {
-  margin-bottom: 16px;
-}
+#place-add-container:not(:empty) { margin-bottom: 16px; }
 
+/* Bildkarten (Vorschläge in Inspire + Plan-Suche) */
 .inspire-card {
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: 16px 18px;
+  padding: 16px 18px 18px;
   overflow: hidden;
 }
 
-.inspire-card .btn {
-  margin-top: 10px;
+.inspire-card .trip-title {
+  font-size: 1.45rem;
+  line-height: 1.15;
 }
+
+.inspire-card .btn { margin-top: 12px; }
 
 .inspire-card-actions {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 .inspire-card-actions .btn {
@@ -1015,37 +1200,37 @@ html, body {
   flex: 1;
 }
 
-.inspire-card-actions-secondary {
-  margin-top: 8px;
-}
+.inspire-card-actions-secondary { margin-top: 8px; }
 
 .inspire-card-photo {
   width: calc(100% + 36px);
-  margin: -16px -18px 12px;
+  margin: -16px -18px 14px;
   max-width: none;
-  height: 180px;
+  height: 240px;
   object-fit: cover;
   display: block;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .inspire-quick-replies {
-  margin: -4px 0 4px;
+  margin: -2px -20px 4px;
 }
 
 .inspire-quick-replies .category-chip {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: #fff;
+  border-color: transparent;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: 0.86rem;
+  padding: 10px 16px;
 }
 
-.inspire-suggestion-card {
-  padding: 14px 16px;
-}
+.inspire-quick-replies .category-chip::before { display: none; }
+
+.inspire-suggestion-card { padding: 16px 18px 18px; }
 
 .inspire-add-panel {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -1064,20 +1249,20 @@ html, body {
 }
 
 .inspire-photo-gallery img {
-  height: 120px;
-  width: 160px;
+  height: 140px;
+  width: 190px;
   flex-shrink: 0;
   object-fit: cover;
   border-radius: var(--radius);
   scroll-snap-align: start;
 }
 
-/* Ortsdetails (Modal) */
+/* --- Ortsdetails (Bottom-Sheet) ------------------------------------------ */
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 10, 12, 0.55);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1088,13 +1273,13 @@ html, body {
 .modal-panel {
   width: 100%;
   max-width: 560px;
-  max-height: 85vh;
+  max-height: 88vh;
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--color-surface);
   color: var(--color-text);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: 20px;
+  border-radius: 32px 32px 0 0;
+  padding: 22px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--shadow-nav);
   display: flex;
   flex-direction: column;
@@ -1102,17 +1287,27 @@ html, body {
   position: relative;
 }
 
+.modal-panel > .trip-title {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  padding-right: 52px;
+  margin-top: 6px;
+}
+
 .modal-close {
   position: absolute;
   top: 14px;
   right: 14px;
+  z-index: 2;
 }
 
+/* Großes Randlos-Foto oben im Sheet (wie die Detailseite im Vorbild). */
 .place-detail-photo {
-  width: 100%;
-  height: 200px;
+  width: calc(100% + 40px);
+  margin: 0 -20px 4px;
+  max-width: none;
+  height: 260px;
   object-fit: cover;
-  border-radius: var(--radius);
   display: block;
 }
 
@@ -1126,9 +1321,9 @@ html, body {
 }
 
 .place-review {
-  background: var(--color-bg);
+  background: var(--color-surface-2);
   border-radius: var(--radius);
-  padding: 10px 12px;
+  padding: 12px 14px;
 }
 
 .place-review-head {
@@ -1139,30 +1334,31 @@ html, body {
   margin-bottom: 4px;
 }
 
-.place-review-author {
-  font-weight: 700;
-}
+.place-review-author { font-weight: 700; }
 
 .place-review-text {
   margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.4;
+  font-size: 0.86rem;
+  line-height: 1.45;
 }
 
-/* Kategorienverwaltung (Einstellungen) */
+/* --- Kategorienverwaltung (Einstellungen) -------------------------------- */
 
 .category-settings-list .trip-item {
   padding: 10px 12px;
   gap: 10px;
+  background: var(--color-surface-2);
+  box-shadow: none;
 }
 
 .category-settings-name {
   flex: 1;
-  border: 1px solid var(--color-border);
+  min-width: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  padding: 8px 10px;
-  font-size: 0.9rem;
-  background: var(--color-bg);
+  padding: 9px 12px;
+  font-size: 16px;
+  background: var(--color-surface);
   color: var(--color-text);
 }
 
@@ -1170,7 +1366,7 @@ html, body {
   width: 34px;
   height: 34px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 0;
   background: none;
   cursor: pointer;
@@ -1185,59 +1381,175 @@ html, body {
 
 .category-settings-add input[type="text"] {
   flex: 1;
-  border: 1px solid var(--color-border);
+  min-width: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  background: var(--color-bg);
+  padding: 12px 14px;
+  font-size: 16px;
+  background: var(--color-surface-2);
   color: var(--color-text);
 }
 
-/* Farbschemata */
+#settings-trips-list .trip-item {
+  background: var(--color-surface-2);
+  box-shadow: none;
+}
+
+/* --- Responsive: Tablet & Desktop ---------------------------------------- */
+
+@media (min-width: 700px) {
+  :root {
+    --hero-height: 300px;
+    --hero-stuck: 112px;
+  }
+
+  .app-header {
+    padding-left: max(32px, calc((100% - var(--content-max)) / 2 + 20px));
+    padding-right: max(32px, calc((100% - var(--content-max)) / 2 + 20px));
+    padding-bottom: 24px;
+  }
+
+  .app-header h1 { font-size: 3rem; }
+
+  #view-root { padding-top: 28px; }
+
+  .view-title { font-size: 2.3rem; }
+
+  .view-mode-switch,
+  .category-filters {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .inspire-quick-replies { margin: -2px 0 4px; }
+
+  .inspire-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .modal-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .modal-panel {
+    border-radius: 32px;
+    max-height: 86vh;
+  }
+
+  .place-detail-photo { height: 320px; }
+}
+
+@media (min-width: 1100px) {
+  :root { --content-max: 1040px; }
+
+  /* Admin: Karten zweispaltig nebeneinander */
+  #settings-view:not(.hidden) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  #settings-view .view-head { grid-column: 1 / -1; }
+  #settings-view .settings-view { margin-bottom: 0; }
+
+  .inspire-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .app-header {
+    padding-left: max(32px, calc((100% - 820px) / 2 + 20px));
+    padding-right: max(32px, calc((100% - 820px) / 2 + 20px));
+  }
+
+  /* Plan/Route: Inhalt in angenehmer Lesebreite statt über die volle Breite */
+  #plan-view, #route-view, #inspire-view {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+}
+
+@media (hover: hover) {
+  .trip-info-clickable:hover .trip-title { text-decoration: underline; text-underline-offset: 3px; }
+  .nav-item:not(.is-active):hover { color: #fff; }
+  .view-mode-btn:not(.is-active):hover { background: color-mix(in srgb, var(--color-surface-2) 70%, var(--color-text)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* --- Farbschemata ---------------------------------------------------------
+   "night" ist der neue Standard (= :root oben). Die hellen Schemata setzen
+   zusätzlich --color-surface-2 (Pillen/Felder) und --color-on-accent
+   (Text auf Akzentfläche). */
+
+[data-color-theme="night"] { color-scheme: dark; }
 
 [data-color-theme="mono"] {
-  --color-bg: #f3f1ec; --color-surface: #ffffff; --color-primary: #141414;
-  --color-accent: #141414; --color-text: #17181a; --color-muted: #6d6b66; --color-border: #ece9e2;
+  --color-bg: #f3f1ec; --color-surface: #ffffff; --color-surface-2: #ebe8e1; --color-primary: #141414;
+  --color-accent: #141414; --color-on-accent: #fff; --color-text: #17181a; --color-muted: #6d6b66; --color-border: #e2ded5;
+  --shadow-card: 0 4px 18px rgba(20, 20, 20, 0.07); color-scheme: light;
 }
 
 [data-color-theme="seaview"] {
-  --color-bg: #e3f4f7; --color-surface: #ffffff; --color-primary: #0d3b52;
-  --color-accent: #00a8c2; --color-text: #0c222c; --color-muted: #497081; --color-border: #bfe6ee;
+  --color-bg: #e3f4f7; --color-surface: #ffffff; --color-surface-2: #d2ecf1; --color-primary: #0d3b52;
+  --color-accent: #00a8c2; --color-on-accent: #fff; --color-text: #0c222c; --color-muted: #497081; --color-border: #bfe6ee;
+  --shadow-card: 0 4px 18px rgba(13, 59, 82, 0.08); color-scheme: light;
 }
 
 [data-color-theme="sunset"] {
-  --color-bg: #ffe9d6; --color-surface: #ffffff; --color-primary: #99215a;
-  --color-accent: #ff6a2e; --color-text: #3a1220; --color-muted: #93594f; --color-border: #ffcda3;
+  --color-bg: #ffe9d6; --color-surface: #ffffff; --color-surface-2: #ffdcbf; --color-primary: #99215a;
+  --color-accent: #ff6a2e; --color-on-accent: #fff; --color-text: #3a1220; --color-muted: #93594f; --color-border: #ffcda3;
+  --shadow-card: 0 4px 18px rgba(153, 33, 90, 0.08); color-scheme: light;
 }
 
 [data-color-theme="beach"] {
-  --color-bg: #fdf0d0; --color-surface: #fffdf7; --color-primary: #00807a;
-  --color-accent: #ffb100; --color-text: #26210f; --color-muted: #7a6b37; --color-border: #ffe3a3;
+  --color-bg: #fdf0d0; --color-surface: #fffdf7; --color-surface-2: #f8e5b6; --color-primary: #00807a;
+  --color-accent: #ffb100; --color-on-accent: #26210f; --color-text: #26210f; --color-muted: #7a6b37; --color-border: #ffe3a3;
+  --shadow-card: 0 4px 18px rgba(38, 33, 15, 0.08); color-scheme: light;
 }
 
 [data-color-theme="citylights"] {
-  --color-bg: #121320; --color-surface: #1d1e2e; --color-primary: #0a0b14;
-  --color-accent: #9d5cff; --color-text: #f2effc; --color-muted: #a29ac2; --color-border: #34304e;
+  --color-bg: #121320; --color-surface: #1d1e2e; --color-surface-2: #2a2b40; --color-primary: #24253a;
+  --color-accent: #9d5cff; --color-on-accent: #fff; --color-text: #f2effc; --color-muted: #a29ac2; --color-border: #34304e;
   color-scheme: dark;
 }
 
 [data-color-theme="mountainview"] {
-  --color-bg: #eaf3e4; --color-surface: #ffffff; --color-primary: #1f3317;
-  --color-accent: #3fa34d; --color-text: #182414; --color-muted: #58714c; --color-border: #cbe3bd;
+  --color-bg: #eaf3e4; --color-surface: #ffffff; --color-surface-2: #d9ead0; --color-primary: #1f3317;
+  --color-accent: #3fa34d; --color-on-accent: #fff; --color-text: #182414; --color-muted: #58714c; --color-border: #cbe3bd;
+  --shadow-card: 0 4px 18px rgba(31, 51, 23, 0.08); color-scheme: light;
 }
 
 [data-color-theme="party"] {
-  --color-bg: #1c0f2e; --color-surface: #2a1740; --color-primary: #0f0819;
-  --color-accent: #ff2ea6; --color-text: #fbf0ff; --color-muted: #c49bec; --color-border: #46296b;
+  --color-bg: #1c0f2e; --color-surface: #2a1740; --color-surface-2: #3a2156; --color-primary: #2a1740;
+  --color-accent: #ff2ea6; --color-on-accent: #fff; --color-text: #fbf0ff; --color-muted: #c49bec; --color-border: #46296b;
   color-scheme: dark;
 }
 
 [data-color-theme="relax"] {
-  --color-bg: #efe8fb; --color-surface: #ffffff; --color-primary: #3a2d63;
-  --color-accent: #8a5cf0; --color-text: #241a3d; --color-muted: #6e6091; --color-border: #d9caf5;
+  --color-bg: #efe8fb; --color-surface: #ffffff; --color-surface-2: #e3d8f8; --color-primary: #3a2d63;
+  --color-accent: #8a5cf0; --color-on-accent: #fff; --color-text: #241a3d; --color-muted: #6e6091; --color-border: #d9caf5;
+  --shadow-card: 0 4px 18px rgba(58, 45, 99, 0.08); color-scheme: light;
 }
 
 [data-color-theme="crazy"] {
-  --color-bg: #fafafa; --color-surface: #ffffff; --color-primary: #ff1f52;
-  --color-accent: #00d2f5; --color-text: #16161a; --color-muted: #6b6b70; --color-border: #ffe000;
+  --color-bg: #fafafa; --color-surface: #ffffff; --color-surface-2: #fff5a8; --color-primary: #ff1f52;
+  --color-accent: #00d2f5; --color-on-accent: #16161a; --color-text: #16161a; --color-muted: #6b6b70; --color-border: #ffe000;
+  color-scheme: light;
+}
+
+/* Helle Schemata: Banner wieder hell */
+[data-color-theme="mono"] .banner, [data-color-theme="seaview"] .banner, [data-color-theme="sunset"] .banner,
+[data-color-theme="beach"] .banner, [data-color-theme="mountainview"] .banner, [data-color-theme="relax"] .banner,
+[data-color-theme="crazy"] .banner {
+  background: #fdf1d6;
+  color: #6b4f00;
 }

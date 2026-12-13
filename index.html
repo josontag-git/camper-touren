@@ -8,7 +8,7 @@
 
   <!-- PWA -->
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#141414" />
+  <meta name="theme-color" content="#121212" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,7 +21,10 @@
   <div id="app">
     <div class="app-sticky">
       <header class="app-header">
-        <h1 id="header-trip-name">Let’s Camp</h1>
+        <div class="app-header-text">
+          <p id="header-eyebrow" class="app-header-eyebrow"></p>
+          <h1 id="header-trip-name">Let’s Camp</h1>
+        </div>
         <div class="header-trip-actions">
           <button id="edit-trip-btn" class="trip-icon-btn" aria-label="Urlaub bearbeiten">✎</button>
           <div class="trip-switcher">
@@ -56,6 +59,9 @@
       <section id="trip-form-view" class="hidden"></section>
 
       <section id="inspire-view">
+        <div class="inspire-hero">
+          <h2 class="inspire-hero-title">Wohin geht’s als Nächstes?</h2>
+        </div>
         <p id="inspire-key-hint" class="banner hidden">
           Kein Gemini-API-Key hinterlegt. Kostenlos erstellbar auf
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>,
@@ -64,13 +70,14 @@
         <div id="inspire-results" class="inspire-chat"></div>
         <div class="inspire-search">
           <input id="inspire-query" type="text" placeholder="z. B. Was können wir an einem Regentag machen?" />
-          <button id="inspire-search-btn" class="btn btn-primary">Senden</button>
+          <button id="inspire-search-btn" class="btn btn-primary" aria-label="Senden">Senden</button>
         </div>
         <button id="inspire-reset-btn" class="btn btn-primary inspire-reset-btn hidden">Neue Inspiration starten</button>
       </section>
 
       <section id="plan-view" class="hidden">
-        <div class="trips-toolbar">
+        <div class="view-head">
+          <h2 class="view-title">Eure Orte</h2>
           <button id="add-place-btn" class="btn btn-primary">+ Ort hinzufügen</button>
         </div>
         <div id="place-add-container"></div>
@@ -97,6 +104,9 @@
       </section>
 
       <section id="route-view" class="hidden">
+        <div class="view-head">
+          <h2 class="view-title">Die Route</h2>
+        </div>
         <div id="route-empty" class="empty-state hidden"></div>
         <div id="route-map" class="route-map hidden"></div>
         <button id="open-full-route-btn" class="btn btn-primary hidden">Gesamte Route in Google Maps öffnen</button>
@@ -109,6 +119,9 @@
       </section>
 
       <section id="settings-view" class="hidden">
+        <div class="view-head">
+          <h2 class="view-title">Einstellungen</h2>
+        </div>
         <div class="settings-view" data-collapsible-id="general">
           <button type="button" class="settings-view-toggle">
             <h2>Allgemein</h2>
@@ -215,5 +228,6 @@
   </div>
 
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/layout.js"></script>
 </body>
 </html>
