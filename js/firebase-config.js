@@ -22,4 +22,9 @@ export const FIREBASE_CONFIG = {
 // "Nutzer & Freigaben" die übrigen Nutzer. MUSS mit der Liste in
 // firestore.rules (isAdmin()) übereinstimmen – entscheidend sind die Regeln,
 // diese Liste steuert nur, ob die App den Admin-Bereich anzeigt.
+// park4night-Proxy (Firebase Cloud Function, functions/index.js). Erst
+// nutzbar, wenn die Funktion deployed ist (siehe README "park4night-Proxy").
+export const PARK4NIGHT_FUNCTION_URL =
+  "https://europe-west3-let-s-camp-c65ba.cloudfunctions.net/park4night";
+
 export const ADMIN_EMAILS = ["josontag@gmail.com"];

@@ -14,8 +14,8 @@
 // nicht mehr). Die sequenziellen Retry-Schleifen in plan.js/sections.js
 // schaden nicht und bleiben deshalb vorerst unverändert.
 //
-// park4night läuft weiterhin über den Apps-Script-Proxy (Firebase selbst
-// kann ohne Cloud Functions/Blaze-Tarif keine fremden Server abfragen).
+// park4night läuft über eine Firebase Cloud Function (functions/), seit
+// Milestone 27 gibt es kein Google Sheet/Apps Script mehr.
 
 import {
   collection,
@@ -24,9 +24,9 @@ import {
   getDocs,
   setDoc,
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
-import { getDb, getCurrentUser } from "./firebase.js";
-import { getScriptUrl } from "./settings.js";
-import { docId } from "./migrate-ops.js";
+import { getDb, getCurrentUser, getIdToken } from "./firebase.js";
+import { PARK4NIGHT_FUNCTION_URL } from "./firebase-config.js";
+import { docId } from "./doc-id.js";
 
 export const COLLECTIONS = {
   trip: "trips",
@@ -95,14 +95,6 @@ function remove(entity, id) {
   return settle(deleteDoc(ref));
 }
 
-// Für das einmalige Import-Angebot (js/migrate-sheet.js): nur "leer", wenn
-// der Stand frisch vom Server kommt – ein leerer Offline-Cache zählt nicht.
-export async function isDatabaseEmpty() {
-  const data = await fetchAll();
-  if (lastLoadWasOffline) return false;
-  return Object.values(data).every((list) => list.length === 0);
-}
-
 export async function getTrips() {
   const data = await fetchAll();
   return data.trips;
@@ -141,19 +133,23 @@ export const createSection = (section) => upsert("section", section);
 export const updateSection = (section) => upsert("section", section);
 export const deleteSection = (id) => remove("section", id);
 
-// park4night-Proxy (siehe apps-script/Code.gs) – unverändert über Apps Script.
-export async function searchPark4night(lat, lng) {
-  const url = `${getScriptUrl()}?action=park4nightSearch&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
-  const res = await fetch(url);
+// park4night-Proxy: Firebase Cloud Function (functions/index.js), nur für
+// angemeldete + freigegebene Nutzer (ID-Token im Authorization-Header).
+async function callPark4night(params) {
+  const token = await getIdToken();
+  if (!token) throw new Error("Nicht angemeldet.");
+  const url = `${PARK4NIGHT_FUNCTION_URL}?${new URLSearchParams(params)}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error(`park4night-Proxy-Fehler ${res.status}`);
-  const data = await res.json();
+  return res.json();
+}
+
+export async function searchPark4night(lat, lng) {
+  const data = await callPark4night({ action: "search", lat, lng });
   return Array.isArray(data.results) ? data.results : [];
 }
 
 export async function getPark4nightReviews(lieuId) {
-  const url = `${getScriptUrl()}?action=park4nightReviews&lieuId=${encodeURIComponent(lieuId)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`park4night-Proxy-Fehler ${res.status}`);
-  const data = await res.json();
+  const data = await callPark4night({ action: "reviews", lieuId });
   return Array.isArray(data.reviews) ? data.reviews : [];
 }

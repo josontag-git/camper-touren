@@ -1,0 +1,16 @@
+{
+  "name": "lets-camp-functions",
+  "private": true,
+  "description": "park4night-Proxy für Let's Camp (ersetzt apps-script/Code.gs)",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  }
+}

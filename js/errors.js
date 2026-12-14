@@ -19,7 +19,7 @@ export function friendlyError(err) {
     return "Gemini konnte nicht antworten. API-Key in den Einstellungen prüfen oder später erneut versuchen.";
   }
 
-  if (msg.includes("Apps-Script-Antwort") || msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
+  if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
     return "Die Urlaubsdaten konnten nicht geladen werden. Prüfe deine Internetverbindung.";
   }
 

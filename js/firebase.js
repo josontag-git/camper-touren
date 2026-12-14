@@ -81,6 +81,11 @@ export async function waitForUser() {
   });
 }
 
+// Frisches ID-Token für eigene Server-Aufrufe (park4night-Proxy).
+export async function getIdToken() {
+  return auth?.currentUser ? auth.currentUser.getIdToken() : null;
+}
+
 export function getCurrentUser() {
   return auth ? auth.currentUser : null;
 }

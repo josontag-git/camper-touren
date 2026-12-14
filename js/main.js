@@ -1,15 +1,14 @@
 // Let’s Camp – App-Einstieg. Orchestriert Trip-Auswahl (trips.js) und die
 // drei Bereiche Inspire (inspire.js) / Plan (plan.js) / Route (route.js) für
-// den jeweils gewählten Urlaub, plus Einstellungen (Apps-Script-URL, Farbschema).
+// den jeweils gewählten Urlaub, plus Einstellungen (Gemini-Key, Farbschema).
 
 import { registerServiceWorker } from "./sw-register.js";
-import { getTrips, getPlaces, wasLastLoadOffline, isDatabaseEmpty } from "./api.js";
+import { getTrips, getPlaces, wasLastLoadOffline } from "./api.js";
 import { isFirebaseConfigured } from "./firebase.js";
 import { requireLogin, renderAccountInfo } from "./auth-gate.js";
-import { initMembersAdmin, isAdmin } from "./members.js";
-import { maybeOfferSheetImport } from "./migrate-sheet.js";
+import { initMembersAdmin } from "./members.js";
 import {
-  getScriptUrl, setScriptUrl, getGeminiKey, setGeminiKey,
+  getGeminiKey, setGeminiKey,
   getPark4nightRequiredAmenities, setPark4nightRequiredAmenities,
   getPark4nightPlaceTypes, setPark4nightPlaceTypes,
 } from "./settings.js";
@@ -217,13 +216,11 @@ async function refreshAll() {
 }
 
 function initSettingsUI() {
-  const urlInput = document.getElementById("script-url-input");
   const geminiInput = document.getElementById("gemini-key-input");
   const themeSelect = document.getElementById("color-theme-select");
   const headerThemeSelect = document.getElementById("header-theme-select");
   const status = document.getElementById("settings-status");
 
-  urlInput.value = getScriptUrl();
   geminiInput.value = getGeminiKey();
 
   THEMES.forEach((theme) => {
@@ -245,7 +242,6 @@ function initSettingsUI() {
   headerThemeSelect.addEventListener("change", () => setHeaderTheme(headerThemeSelect.value));
 
   document.getElementById("save-settings-btn").addEventListener("click", () => {
-    setScriptUrl(urlInput.value);
     setGeminiKey(geminiInput.value);
     refreshInspireKeyHint();
     status.textContent = "Gespeichert.";
@@ -293,8 +289,7 @@ function init() {
   startData();
 }
 
-// Firebase: erst anmelden, dann ggf. einmalig die Sheet-Daten übernehmen,
-// dann normal laden.
+// Firebase: erst anmelden (inkl. Freigabe-Prüfung), dann normal laden.
 async function startData() {
   if (!isFirebaseConfigured()) {
     setStatus("Firebase ist noch nicht eingerichtet (js/firebase-config.js, siehe README).");
@@ -304,14 +299,12 @@ async function startData() {
     await requireLogin();
     renderAccountInfo(document.getElementById("settings-status")?.parentElement);
     initMembersAdmin();
-    // Einmal-Import aus dem Sheet nur für den Admin anbieten.
-    if (isAdmin()) await maybeOfferSheetImport(setStatus, isDatabaseEmpty);
   } catch (err) {
-    setStatus(`Übernahme aus dem Google Sheet fehlgeschlagen: ${friendlyError(err)}`);
+    setStatus(friendlyError(err));
     console.error(err);
   }
   loadTrips();
-  // Tutorial beim ersten Start -- erst nach Login/Import, damit es nicht
+  // Tutorial beim ersten Start -- erst nach dem Login, damit es nicht
   // unter dem Anmelde-Overlay landet.
   startTutorialIfNew();
 }

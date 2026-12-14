@@ -3,7 +3,7 @@
 // Das Firebase-SDK (www.gstatic.com, fest versioniert) landet über den
 // normalen Cache-first-Zweig unten im Cache, damit die App offline startet.
 
-const CACHE_VERSION = "app-shell-v46";
+const CACHE_VERSION = "app-shell-v47";
 
 const APP_SHELL = [
   "./",
@@ -16,8 +16,7 @@ const APP_SHELL = [
   "./js/auth-gate.js",
   "./js/members.js",
   "./js/members-logic.js",
-  "./js/migrate-sheet.js",
-  "./js/migrate-ops.js",
+  "./js/doc-id.js",
   "./js/state.js",
   "./js/settings.js",
   "./js/theme.js",
@@ -79,10 +78,10 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Cache-first für die App-Shell. Google-API-Datenaufrufe (Sheets/Places-
-// Suche&Details/Maps/Directions/Apps Script) werden bewusst NICHT hier
-// abgefangen – die laufen live; Trip-/Places-Daten werden separat in
-// localStorage gecacht (js/api.js). AUSNAHME: Places-Fotos
+// Cache-first für die App-Shell. Google-/Firebase-Datenaufrufe (Firestore,
+// Places-Suche&Details/Maps/Directions, park4night-Cloud-Function) werden
+// bewusst NICHT hier abgefangen – die laufen live; Trip-/Places-Daten cacht
+// Firestore selbst (IndexedDB, js/firebase.js). AUSNAHME: Places-Fotos
 // (places.googleapis.com/.../media) sind reine, praktisch unveränderliche
 // Bild-Downloads (nicht "live" wie eine Suche) und werden bisher bei jedem
 // Rendern/Reload erneut kostenpflichtig abgerufen, obwohl sich das Bild
@@ -93,7 +92,9 @@ self.addEventListener("fetch", (event) => {
   const isPlacesPhoto = url.hostname === "places.googleapis.com" && url.pathname.includes("/media");
   const isGoogleApi =
     !isPlacesPhoto &&
-    (url.hostname.endsWith("googleapis.com") || url.hostname.endsWith("google.com"));
+    (url.hostname.endsWith("googleapis.com") ||
+      url.hostname.endsWith("google.com") ||
+      url.hostname.endsWith("cloudfunctions.net"));
 
   if (event.request.method !== "GET" || isGoogleApi) return;
 

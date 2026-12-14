@@ -9,10 +9,22 @@
       "firestore.rules",
       "**/.*",
       "**/node_modules/**",
-      "apps-script/**",
       "tests/**",
       "*.zip",
-      "*.md"
+      "*.md",
+      "functions/**"
     ]
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.test.js"
+      ]
+    }
+  ]
 }

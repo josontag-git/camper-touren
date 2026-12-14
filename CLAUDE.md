@@ -1,16 +1,16 @@
 # Let's Camp – Projektkontext für Claude Code
 
 Camper-Van-Urlaubsplaner (PWA). Kein Build-Tool, reines HTML/CSS/JS.
-Gehostet auf GitHub Pages. Daten seit Milestone 24 in **Firebase Firestore**
-(Anmeldung per Firebase Auth mit Google-Login, Regeln mit E-Mail-Allowlist in `firestore.rules`).
-Google Apps Script + Sheet laufen nur noch als park4night-Proxy und als
-Quelle für die einmalige Datenübernahme (`js/migrate-sheet.js`).
+Gehostet auf GitHub Pages. Daten in **Firebase Firestore** (seit Milestone
+24), Anmeldung per Google-Login + Freigaben, park4night-Proxy als Firebase
+Cloud Function in `functions/` (seit Milestone 27). Google Sheet und Apps
+Script werden nicht mehr verwendet.
 
 - Repo: https://github.com/josontag-git/camper-touren (public)
 - Live: https://josontag-git.github.io/camper-touren/
 
 **Lies zuerst `README.md`** – dort stehen die vollständige Setup-Anleitung
-(Sheet einrichten, App verbinden, Konfiguration, Hosting), das Datenmodell
+(Firebase einrichten, park4night-Proxy, Konfiguration, Hosting), das Datenmodell
 und die komplette Milestone-Historie (jede Funktions-Änderung ist dort mit
 Begründung dokumentiert, unter "## Stand: Milestone N", neueste oben in
 diesem Abschnitts-Block). Diese Datei hier ergänzt nur die Arbeitsweise und
@@ -31,8 +31,9 @@ Fallstricke, die sich über viele Sessions angesammelt haben.
     bei nicht-trivialer Logik (Datumsberechnung, Gruppierung, Drag-Ziel-
     Erkennung, Diff-Checks) ein eigenständiges Node-Testskript, das die
     Funktion isoliert durchspielt (siehe Git-Historie für viele Beispiele).
-  - Backend-/Sheet-Änderungen: echte `curl`-Requests gegen die produktive
-    Apps-Script-URL (siehe unten) – es gibt kein Staging-Sheet.
+  - Backend-Änderungen (Regeln, Cloud Function): es gibt kein Staging-
+    Projekt – Logik isoliert in Node testen, Regeln/Functions erst nach
+    Rückfrage live schalten (Jo veröffentlicht/deployt).
 - **Browser-Preview kann in manchen Sandbox-Umgebungen fehlschlagen**
   (der Preview-Dev-Server zeigt dann auf ein falsches, nicht mit diesem
   Projekt verbundenes Verzeichnis). Das ist umgebungsspezifisch, kein
@@ -53,47 +54,24 @@ Fallstricke, die sich über viele Sessions angesammelt haben.
   in der App unter Einstellungen → "Nutzer & Freigaben" (`js/members.js`).
   Regeln ändern = in der Firebase-Konsole neu veröffentlichen, nicht nur
   committen.
+- Admin-Adresse zusätzlich in `functions/index.js` (ADMIN_EMAILS) – alle
+  drei Stellen gleich halten.
+- Cloud Function deployen: `npx firebase-tools deploy --only functions
+  --project let-s-camp-c65ba` (braucht Jos Firebase-Login auf dem Mac, siehe
+  README "park4night-Proxy").
 - Tests ohne echtes Firebase: `node --import ./tests/register.mjs
-  tests/api.test.mjs`, `node tests/migrate-ops.test.mjs`,
-  `node tests/members-logic.test.mjs`, `node tests/tutorial-logic.test.mjs`.
-- Die Locking-Hinweise unten gelten nur noch historisch (Sheet). Firestore
-  schreibt jedes Dokument atomar.
+  tests/api.test.mjs`, `node tests/doc-id.test.mjs`,
+  `node tests/members-logic.test.mjs`, `node tests/tutorial-logic.test.mjs`,
+  `cd functions && node --test`.
+- Firestore schreibt jedes Dokument atomar (kein Locking-Problem mehr).
 
 ## Backend (alt): Google Apps Script + Sheet
 
-- `apps-script/Code.gs` ist die Quelle der Wahrheit für den Server-Code,
-  wird aber **nicht automatisch deployed** – nach jeder Änderung muss die
-  Person mit Zugriff auf das Sheet den Code manuell in den Apps-Script-
-  Editor einfügen und über "Bereitstellen" neu ausrollen.
-- **Wichtige Falle (ist schon einmal tagelang zu Verwirrung geführt):**
-  "Bereitstellungen verwalten → Bereitstellung bearbeiten → Neue Version"
-  aktualisiert die BESTEHENDE Bereitstellung, URL bleibt gleich. "Neue
-  Bereitstellung" erzeugt dagegen eine komplett separate, neue URL – die
-  alte URL bleibt daneben aktiv, aber eingefroren auf dem alten Code-
-  Stand. Bei "Gerät/Account X sieht Feature Y nicht"-Meldungen zuerst die
-  unter Admin → Apps-Script-URL eingetragene URL mit `js/settings.js`s
-  `DEFAULT_SCRIPT_URL` vergleichen, bevor am Code gesucht wird.
-- Die aktuelle produktive URL steht in `js/settings.js`
-  (`DEFAULT_SCRIPT_URL`). Damit lässt sich der komplette Datenbestand
-  jederzeit ohne Browser prüfen:
-  - Lesen: `curl -sL "<URL>"` → JSON `{trips, places, categories, sections}`.
-  - Schreiben: POST mit Body `{"entity": "...", "action": "upsert"|"delete", "data": {...}}`,
-    `Content-Type: text/plain;charset=utf-8` (siehe `js/api.js`s
-    `postAction()` für das exakte Format, das die App selbst benutzt).
-- Apps Script hat **kein Locking** – gleichzeitige/schnell aufeinander-
-  folgende Schreibvorgänge auf dasselbe Sheet können sich verlieren oder
-  überschreiben. Deshalb schreiben alle Bulk-Update-Stellen
-  (`writeChangedPlaces()` in `js/plan.js`, `onReorderSections()` in
-  `js/sections.js`) sequenziell mit Retry + kleiner Pause zwischen
-  Requests, und nur tatsächlich geänderte Datensätze statt blind alles neu
-  zu schreiben. Das Risiko ist dadurch klein, aber nicht bei 0 – bei
-  mysteriösen doppelten/fehlenden `order`-Werten im Sheet: per curl
-  nachsehen und reparieren (pro Urlaub nach `order` sortieren, lückenlos
-  0..n-1 neu durchnummerieren, nur geänderte Zeilen zurückschreiben; siehe
-  Git-Historie um Milestone 17b/19b für das genaue Vorgehen).
-- Neue Orte bekommen ihre `order` aus `Date.now()`, nicht aus der lokalen
-  Array-Länge – Letzteres kollidierte, wenn zwei Geräte fast gleichzeitig
-  einen Ort anlegen (Milestone 21).
+Bis Milestone 26 im Einsatz, mit Milestone 27 entfernt (Code in der
+Git-Historie unter `apps-script/Code.gs`). Die sequenziellen Schreib-
+schleifen mit Retry in `js/plan.js`/`js/sections.js`/`js/trips.js`
+stammen aus dieser Zeit (kein Locking im Sheet) und sind mit Firestore
+nicht mehr nötig, aber unschädlich.
 
 ## Bekannter offener Punkt
 
@@ -108,11 +86,7 @@ Fallstricke, die sich über viele Sessions angesammelt haben.
 - **Gemini-API-Key** (für "Inspire"): liegt nur lokal im Browser
   (localStorage), nicht im Repo. Jedes Gerät/jeder Account braucht einen
   eigenen, kostenlos auf aistudio.google.com, eintragbar unter Admin.
-- **Bearbeitungszugriff auf das Google Sheet selbst** – nur nötig, falls
-  `apps-script/Code.gs` weiterentwickelt werden soll: muss der/die
-  aktuelle Sheet-Besitzer:in über Google Drive mit dem neuen Google-
-  Account teilen (Freigabe → Bearbeiter-Rolle). Ohne dieses Sheet ist die
-  App nicht lauffähig, da alle Trips/Places/Categories/Sections dort
-  liegen. Die App selbst braucht dafür **keinen** Google-Login (Web App
-  läuft "Als Ich" ausgeführt, Zugriff "Jeder") – nur das Bearbeiten des
-  Server-Codes erfordert Zugriff auf das Sheet-Projekt.
+- **Firebase-Projekt `let-s-camp-c65ba`**: Konsolen-Zugriff (Regeln
+  veröffentlichen, Functions deployen) hat Jos Google-Konto; weitere
+  Personen über Firebase-Konsole → Projekteinstellungen → Nutzer und
+  Berechtigungen hinzufügen.

@@ -1,6 +1,6 @@
 # Let’s Camp – PWA
 
-Private Camper-Urlaubsplanung (Orte, Tage, Routen, Firebase/Firestore als Datenbank – bis Milestone 23 Google Sheets).
+Private Camper-Urlaubsplanung (Orte, Tage, Routen, Firebase/Firestore als Datenbank – bis Milestone 23 Google Sheets, seit Milestone 27 ganz ohne Sheet/Apps Script).
 
 > Arbeitest du mit Claude Code an diesem Projekt (auch auf einem anderen
 > Account/Gerät)? Sieh dir zusätzlich [`CLAUDE.md`](CLAUDE.md) an – dort
@@ -146,6 +146,31 @@ verlässliche Hauptquelle.
   Modal wie bei Inspire (`openPlaceDetailModal`) statt einer eigenen
   Mini-Ansicht im schmalen InfoWindow – es legt sich als vollflächiges
   Overlay über die ganze App, genau wie überall sonst positioniert.
+
+## Stand: Milestone 27 – Google Sheet und Apps Script komplett abgelöst
+
+**Warum:** Nach dem Umzug der Daten nach Firestore (Milestone 24) hing die
+App nur noch für zwei Dinge am Google Sheet bzw. dessen Apps Script: den
+einmaligen Daten-Import und den park4night-Proxy. Das Sheet sollte
+überhaupt nicht mehr gebraucht werden.
+
+**Was:**
+- park4night läuft jetzt über eine **Firebase Cloud Function**
+  (`functions/index.js`, Logik 1:1 aus dem alten `Code.gs` portiert in
+  `functions/park4night.js`). Region `europe-west3`. Anders als der alte
+  Apps-Script-Proxy ("Zugriff: Jeder") nimmt sie nur Anfragen von
+  angemeldeten und freigegebenen Nutzern an (Firebase-ID-Token, gleiche
+  Prüfung wie `firestore.rules`). Braucht den Blaze-Tarif; bei der
+  Nutzung hier bleibt das im kostenlosen Kontingent.
+- Einmal-Import aus dem Sheet entfernt (`js/migrate-sheet.js`,
+  `js/migrate-ops.js`); `docId()` lebt jetzt in `js/doc-id.js`.
+- Einstellung "Apps-Script-Web-App-URL" aus Einstellungen → Allgemein
+  entfernt, `getScriptUrl()`/`setScriptUrl()` aus `js/settings.js`.
+- `apps-script/` gelöscht. Das Sheet kann archiviert oder gelöscht werden.
+- Service Worker lässt Aufrufe an `cloudfunctions.net` live durch (sonst
+  würde er park4night-Ergebnisse dauerhaft cachen). `app-shell-v47`.
+- Tests: `node tests/doc-id.test.mjs`, park4night-Aufrufe in
+  `tests/api.test.mjs`, Proxy-Logik mit `cd functions && node --test`.
 
 ## Stand: Milestone 26 – Klickbares App-Tutorial („How to use this app“)
 
@@ -765,23 +790,15 @@ aktiviert und beim API-Key sowohl als Anwendungs- (HTTP-Referrer der
 GitHub-Pages-Domain) als auch als API-Einschränkung (Places API (New) zur
 Liste hinzufügen) freigegeben sein.
 
-## Technische Entscheidung: Apps Script statt Google-Cloud-OAuth
+## Technische Entscheidung: Firebase statt Apps Script
 
-Ursprünglich lief der Sheet-Zugriff über einen client-seitigen Google-Login
-(OAuth 2.0, Google Identity Services) direkt gegen die Sheets API. Das erwies
-sich für ein privates 2-Personen-Projekt als unnötig aufwändig: Google-Cloud-
-Projekt anlegen, Sheets API aktivieren, OAuth-Consent-Screen konfigurieren,
-jeden Nutzer einzeln als Tester freischalten – bei jedem Fehler musste man in
-der Cloud Console debuggen statt in der App.
-
-Stattdessen läuft der komplette Datenzugriff jetzt über eine an das Sheet
-gebundene **Google-Apps-Script-Web-App** (wie im Schwesterprojekt "Zeiterfassung"):
-- Kein Login in der App nötig – die Web App läuft "als Ich" (Sheet-Besitzer)
-  und ist für "Jeder" freigegeben.
-- Keine Google-Cloud-Console-Einrichtung nötig, nur ein Copy-Paste in den
-  Apps-Script-Editor des Sheets selbst.
-- Die Web-App-URL ist der einzige "Schlüssel" und wird **nur lokal** in den
-  App-Einstellungen gespeichert (`localStorage`), nie committed.
+Bis Milestone 23 lief der komplette Datenzugriff über eine an ein Google
+Sheet gebundene Apps-Script-Web-App ("als Ich", Zugriff "Jeder", kein
+Login). Das war einfach einzurichten, hatte aber kein Locking, keine
+Fehlerrückmeldung beim Schreiben, manuelle Deployments und war faktisch ein
+offener Schreibzugang. Seit Milestone 24 liegen die Daten in Firestore mit
+Google-Login und Freigaben, seit Milestone 27 läuft auch der park4night-
+Proxy als Cloud Function – Sheet und Apps Script werden nicht mehr benötigt.
 
 ## Technische Entscheidung: kein Build-Tool (kein Vite/React)
 
@@ -814,9 +831,9 @@ aber mit Kenntnis, dass dafür ein Build-Schritt vor dem Deploy nötig wird.
    hinzufügen** (Symbol `</>`, Firebase Hosting nicht nötig). Die angezeigte
    `firebaseConfig` in `js/firebase-config.js` übernehmen. Diese Werte sind
    keine Secrets und dürfen ins öffentliche Repo.
-7. App öffnen, als Admin mit Google anmelden, die Frage "Daten aus dem Google Sheet
-   übernehmen?" mit OK bestätigen. Das Sheet kann danach als Backup bestehen
-   bleiben; die App schreibt nicht mehr hinein.
+7. App öffnen, als Admin mit Google anmelden. (Der Einmal-Import aus dem
+   alten Google Sheet wurde mit Milestone 27 entfernt.)
+8. park4night-Proxy deployen, siehe nächster Abschnitt.
 
 **Hinweis iPhone-Home-Screen-App:** Google-Login per Popup/Redirect kann in
 der installierten PWA auf GitHub Pages hängen bleiben, weil Safari den
@@ -825,42 +842,21 @@ behandelt. Falls das passiert: App über Firebase Hosting ausliefern
 (`firebase deploy --only hosting`, `firebase.json` ist vorbereitet) – dann
 liegen App und Login auf derselben Domain und es funktioniert zuverlässig.
 
-## Google Sheet einrichten (einmalig)
+## park4night-Proxy (Firebase Cloud Function, seit Milestone 27)
 
-> Seit Milestone 24 nur noch für den park4night-Proxy und die einmalige
-> Datenübernahme nötig – die Daten selbst liegen in Firestore.
-
-1. Neues Google Sheet anlegen (oder das bestehende Camper-Sheet verwenden).
-2. Menü **Erweiterungen → Apps Script** öffnen.
-3. Inhalt aus [`apps-script/Code.gs`](apps-script/Code.gs) in den Editor
-   einfügen (bestehenden Beispielcode ersetzen).
-4. Speichern, dann **Bereitstellen → Neue Bereitstellung**.
-5. Typ: **Web App**.
-   - "Ausführen als": **Ich (dein Google-Konto)**
-   - "Wer hat Zugriff": **Jeder** (nötig, damit die App ohne Google-Login
-     GET/POST-Requests senden kann)
-6. Bereitstellen, Berechtigungen bestätigen.
-7. Die angezeigte **Web-App-URL** (endet auf `/exec`) kopieren.
-
-Die Tabs "Trips" und "Places" (inkl. Kopfzeile) werden beim ersten Zugriff
-automatisch angelegt – im Sheet muss vorher nichts vorbereitet werden.
-
-## App mit dem Sheet verbinden
-
-Die App hat die Web-App-URL des Camper-Sheets bereits als Standardwert
-hinterlegt (`js/settings.js`, `DEFAULT_SCRIPT_URL`) – ohne weiteres Zutun
-nutzbar. Für ein anderes Sheet: in der App unter **"Einstellungen"** die
-eigene Web-App-URL eintragen und speichern (überschreibt den Default nur
-lokal im Browser, `localStorage`).
-
-**Sicherheitshinweis:** Die Standard-URL liegt damit im (öffentlichen)
-Repo-Code – wer sie kennt, kann Daten in dieses Sheet schreiben/lesen (kein
-Login nötig, "Zugriff: Jeder"-Deployment). Bewusste Entscheidung für dieses
-private Reise-Sheet ohne sensible Daten.
-
-Bei Änderungen an `Code.gs` muss im Sheet eine **neue Version** der
-Bereitstellung erstellt werden (Bereitstellen → Bereitstellungen verwalten →
-Bearbeiten → Neue Version) – die `/exec`-URL bleibt dabei gleich.
+Einmalig:
+1. Firebase-Konsole → unten links **Upgrade** → Tarif **Blaze**
+   (Kreditkarte hinterlegen). Empfehlung: unter Google Cloud → Abrechnung →
+   Budgets ein Budget von z. B. 1 € mit E-Mail-Warnung anlegen.
+2. Auf dem Mac im Projektordner (Node.js muss installiert sein):
+   ```bash
+   cd functions && npm install && cd ..
+   npx firebase-tools login
+   npx firebase-tools deploy --only functions --project let-s-camp-c65ba
+   ```
+Nach Änderungen an `functions/` nur den letzten Befehl wiederholen. Die URL
+der Funktion steht in `js/firebase-config.js` (`PARK4NIGHT_FUNCTION_URL`);
+die Admin-Adresse in `functions/index.js` muss zu `firestore.rules` passen.
 
 ## Gemini-API-Key (für Inspire)
 
@@ -928,32 +924,27 @@ Safe-Zone-Rand in der Himmelfarbe des Motivs, damit OS-Masken nichts
 Wichtiges abschneiden) sowie `apple-touch-icon.png` (180×180, eckig – iOS
 rundet selbst ab).
 
-## Datenmodell (Google Sheet)
+## Datenmodell (Firestore)
 
-Wird beim ersten Zugriff automatisch angelegt, falls die Tabs noch fehlen;
-fehlende Kopfzeilen-Spalten werden beim nächsten Zugriff automatisch ergänzt
-(additive Migration in `getOrCreateSheet`, bestehende Zeilen bleiben unberührt):
+Vier Collections, Dokument-ID = `id` des Datensatzes (kodiert über
+`docId()` in `js/doc-id.js`, weil Kategorie-IDs "/" enthalten dürfen), dazu
+`members` für die Nutzerverwaltung (Dokument-ID = E-Mail):
 
-- `Trips`: `id, name, startDate, endDate, note, createdAt, updatedAt, order`
-- `Places`: `id, tripId, order, name, lat, lng, address, category, arrivalDate, departureDate, note, placeId, createdAt, photoRef, rating, userRatingCount, status, sectionId`
-- `Categories`: `id, label, color, order`
-- `Sections`: `id, tripId, label, color, order`
+- `trips`: `id, name, startDate, endDate, note, createdAt, updatedAt, order`
+- `places`: `id, tripId, order, name, lat, lng, address, category, arrivalDate, departureDate, note, placeId, createdAt, photoRef, rating, userRatingCount, status, sectionId`
+- `categories`: `id, label, color, order`
+- `sections`: `id, tripId, label, color, order`
+- `members`: `email, name, status ("pending"|"approved"), requestedAt, approvedAt`
 
 `photoRef`/`rating`/`userRatingCount` werden nur bei Orten aus einer
-Places-Suche befüllt (Plan-Suche oder Inspire-Vorschau) – manuell angelegte
-Orte bleiben dort leer, Listen zeigen dann wie bisher nur Text ohne
-Vorschaubild/Sterne. `status` ist `""` (fest eingeplant) oder `"interested"`
-("Könnte interessant sein", siehe Wunschliste in Plan). `sectionId` verweist
-auf einen Eintrag in `Sections` (leer = "Ohne Abschnitt", siehe
-Abschnittsverwaltung in Plan). `placeId` trägt bei park4night-Orten das
-Präfix `"p4n:"` (z. B. `"p4n:582030"`), sonst eine rohe Google-Place-ID –
-daran erkennt `js/place-details.js`, welche Detailansicht zu laden ist (kein
-eigenes Sheet-Feld nötig). **Nach dem Update von `Code.gs`** muss im Sheet
-wie gewohnt eine neue Version der Apps-Script-Bereitstellung erstellt werden
-(siehe oben, "App mit dem Sheet verbinden") – bis dahin bleiben
-Kategorien/Abschnitte lokal bzw. inaktiv (siehe Kategorien-/
-Abschnittsverwaltung) bzw. park4night einfach leer, Trips/Places
-funktionieren unverändert weiter.
+Places-Suche befüllt (Plan-Suche oder Inspire-Vorschau). `status` ist `""`
+(fest eingeplant) oder `"interested"` ("Könnte interessant sein").
+`sectionId` verweist auf einen Eintrag in `sections` (leer = "Ohne
+Abschnitt"). `placeId` trägt bei park4night-Orten das Präfix `"p4n:"`
+(z. B. `"p4n:582030"`), sonst eine rohe Google-Place-ID – daran erkennt
+`js/place-details.js`, welche Detailansicht zu laden ist. Werte aus der
+Sheet-Zeit sind teils noch Strings (z. B. `order`, `lat`); der Code liest
+sie wie bisher tolerant per `Number(...)`.
 
 ## Mögliche nächste Schritte
 
