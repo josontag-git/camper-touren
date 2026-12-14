@@ -1553,3 +1553,105 @@ a { color: inherit; }
   background: #fdf1d6;
   color: #6b4f00;
 }
+
+/* --- App-Tutorial (Milestone 26) ------------------------------------------
+   Spotlight = transparenter Rahmen um das Ziel, dessen riesiger Schatten den
+   Rest abdunkelt. Die Erklärkarte sitzt dort, wo mehr Platz ist. */
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  opacity: 0;
+  transition: opacity 0.22s ease-out;
+}
+.tutorial.is-visible { opacity: 1; }
+
+.tutorial-blocker {
+  position: absolute;
+  inset: 0;
+}
+
+.tutorial-spotlight {
+  position: fixed;
+  border-radius: 20px;
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  pointer-events: none;
+  transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease, outline-color 0.2s;
+}
+.tutorial-spotlight.is-empty { outline-color: transparent; }
+
+.tutorial-card {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 420px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  box-shadow: var(--shadow-nav);
+  padding: 18px 18px 14px;
+  transition: top 0.3s ease, bottom 0.3s ease;
+}
+.tutorial-card[data-placement="center"] {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tutorial-progress {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.tutorial-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tutorial-text {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.tutorial-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tutorial-actions-right { display: flex; gap: 6px; margin-left: auto; }
+.tutorial-actions .btn { padding: 11px 18px; }
+
+.tutorial-skip {
+  background: none;
+  border: none;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+
+/* Hinter dem Tutorial nicht scrollen/ziehen (Pull-to-Refresh). */
+html.tutorial-open, html.tutorial-open body { overscroll-behavior: none; }
+
+/* Button "How to use this app" ganz unten im Admin-Bereich */
+.tutorial-entry {
+  margin: 18px 0 8px;
+  text-align: center;
+}
+.tutorial-entry .btn { width: 100%; }
+.tutorial-entry .muted { margin: 8px 0 0; font-size: 0.82rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial, .tutorial-spotlight, .tutorial-card { transition: none; }
+}

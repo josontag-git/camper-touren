@@ -26,6 +26,7 @@ import { loadSections } from "./sections.js";
 import { ADMIN_AMENITY_OPTIONS, ADMIN_PLACE_TYPE_OPTIONS } from "./park4night.js";
 import { friendlyError } from "./errors.js";
 import { LATEST_CHANGE, isChangelogDismissed, dismissChangelog } from "./changelog.js";
+import { initTutorialButton, startTutorialIfNew } from "./tutorial.js";
 
 const VIEWS = ["inspire-view", "plan-view", "route-view", "settings-view"];
 
@@ -259,6 +260,7 @@ function initSettingsUI() {
   renderCategoriesSettings(categoriesContainer);
 
   initPark4nightAdminUI();
+  initTutorialButton();
 }
 
 function init() {
@@ -309,6 +311,9 @@ async function startData() {
     console.error(err);
   }
   loadTrips();
+  // Tutorial beim ersten Start -- erst nach Login/Import, damit es nicht
+  // unter dem Anmelde-Overlay landet.
+  startTutorialIfNew();
 }
 
 document.addEventListener("DOMContentLoaded", init);

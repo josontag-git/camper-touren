@@ -55,7 +55,7 @@ Fallstricke, die sich über viele Sessions angesammelt haben.
   committen.
 - Tests ohne echtes Firebase: `node --import ./tests/register.mjs
   tests/api.test.mjs`, `node tests/migrate-ops.test.mjs`,
-  `node tests/members-logic.test.mjs`.
+  `node tests/members-logic.test.mjs`, `node tests/tutorial-logic.test.mjs`.
 - Die Locking-Hinweise unten gelten nur noch historisch (Sheet). Firestore
   schreibt jedes Dokument atomar.
 

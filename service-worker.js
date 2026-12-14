@@ -3,7 +3,7 @@
 // Das Firebase-SDK (www.gstatic.com, fest versioniert) landet über den
 // normalen Cache-first-Zweig unten im Cache, damit die App offline startet.
 
-const CACHE_VERSION = "app-shell-v45";
+const CACHE_VERSION = "app-shell-v46";
 
 const APP_SHELL = [
   "./",
@@ -37,6 +37,8 @@ const APP_SHELL = [
   "./js/inspire.js",
   "./js/pull-to-refresh.js",
   "./js/layout.js",
+  "./js/tutorial.js",
+  "./js/tutorial-logic.js",
   "./js/sw-register.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",

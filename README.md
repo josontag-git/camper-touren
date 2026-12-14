@@ -147,6 +147,36 @@ verlässliche Hauptquelle.
   Mini-Ansicht im schmalen InfoWindow – es legt sich als vollflächiges
   Overlay über die ganze App, genau wie überall sonst positioniert.
 
+## Stand: Milestone 26 – Klickbares App-Tutorial („How to use this app“)
+
+**Was:** Eine Tour in 13 Schritten führt durch alle Bereiche: Urlaub im
+Header, Urlaube wechseln/anlegen, Navigation, Inspire, Plan (Ort
+hinzufügen, Sortierung, Ortsliste), Route, Admin (Allgemein, Nutzer &
+Freigaben, Urlaube/Kategorien) und zuletzt der Button zum Wiederholen. Der
+jeweilige Bereich wird per Spotlight hervorgehoben, der Rest abgedunkelt;
+eine Karte mit Erklärtext und „Weiter / Zurück / Überspringen“ sitzt dort,
+wo mehr Platz ist. Die Tour öffnet die passende Ansicht selbst.
+
+**Wann:** einmal automatisch nach dem ersten erfolgreichen Login (Merker
+`campingAppTutorialDone` in localStorage, wird bei „Fertig“ oder
+„Überspringen“ gesetzt), danach jederzeit über Admin → ganz unten
+„How to use this app“.
+
+**Warum:** Neue Nutzer kommen seit der Firebase-Freigabe ohne Erklärung in
+die App; viele Funktionen (Ziehen in der Datum-Ansicht, Abschnitte,
+park4night-Filter) sind nicht offensichtlich.
+
+**Wie:** Neues `js/tutorial.js` (UI, eigenständig: wechselt Ansichten nur
+per Klick auf die Navigations-Buttons, liest keine Daten) und
+`js/tutorial-logic.js` (reine Logik, getestet mit
+`node tests/tutorial-logic.test.mjs`). Schritte mit `optional: true`
+(„Nutzer & Freigaben“ nur für Admins, „Route in Google Maps öffnen“ nur
+bei vorhandener Route) fallen weg, wenn ihr Ziel nicht sichtbar ist.
+Gestartet aus `main.js` nach `requireLogin()` + Sheet-Import, damit die
+Tour nicht unter dem Anmelde-Overlay landet. Styles am Ende von
+`css/style.css` (nur CSS-Variablen, funktioniert in allen Farbschemata).
+`CACHE_VERSION` → v46.
+
 ## Stand: Milestone 25 – Layout komplett überarbeitet (mobile-first, dunkel)
 
 **Was:** Neues Erscheinungsbild nach Vorlage (Reise-App-Mockup): dunkle
